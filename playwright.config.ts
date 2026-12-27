@@ -20,6 +20,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     // The app keeps still for people who ask for less motion, which also keeps tests quick and steady.
     contextOptions: { reducedMotion: "reduce" },
+    // Draws letters the same on every machine, whatever its font settings, so screenshots can be compared.
+    launchOptions: { args: ["--font-render-hinting=none", "--disable-lcd-text"] },
   },
   projects: [
     { name: "app", testIgnore: "speed.spec.ts" },
