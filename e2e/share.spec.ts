@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import {
   behindTheScenes,
   billId,
@@ -12,20 +12,29 @@ import {
   test,
 } from "./app";
 
-// Safari has no permission to ask for: it lets a page copy right after a tap.
-const permissions = ({ browserName }: { browserName: string }) =>
-  browserName === "chromium" ? ["clipboard-read", "clipboard-write"] : [];
-test.use({ permissions: async ({ browserName }, provide) => provide(permissions({ browserName })) });
+/** Notes what the phone really accepted to copy. Safari doesn't let a test read the clipboard. */
+const noteCopies = async (context: BrowserContext) => {
+  // Chrome without a window has nobody to allow copying. Safari has no such permission.
+  if (context.browser()?.browserType().name() === "chromium") await context.grantPermissions(["clipboard-write"]);
+  await context.addInitScript(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = async (text) => {
+      await write(text);
+      document.documentElement.dataset.copied = text;
+    };
+  });
+};
+const copied = (page: Page) => page.evaluate(() => document.documentElement.dataset.copied);
 
-const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
-
-test("shares a bill that a friend can open, check and pay", async ({ page, browser, context, browserName }) => {
+test("shares a bill that a friend can open, check and pay", async ({ page, browser, context }) => {
+  await noteCopies(context);
   const link = await shareSample(page);
   await page.getByRole("button", { name: "Salin link" }).click();
   await expect.poll(() => copied(page)).toBe(link);
 
   // A friend has another phone, with nothing saved on it.
-  const friend = await (await browser.newContext({ permissions: permissions({ browserName }) })).newPage();
+  const friend = await (await browser.newContext()).newPage();
+  await noteCopies(friend.context());
   await friend.goto(link);
   await expect(friend).toHaveTitle("Patungan sama Raka");
   await expect(friend.getByRole("button", { name: "Raka" })).toHaveCount(0);
