@@ -18,6 +18,7 @@ export function Breakdown({ share, mine = false }: { share: Share; mine?: boolea
     { label: "Diskon", amount: -share.discount },
     { label: "Servis", amount: share.service },
     { label: "Pajak PB1", amount: share.tax },
+    { label: "Pembulatan struk", amount: share.rounding },
     { label: "Sisa pembulatan", amount: share.leftover },
   ].filter((extra) => extra.amount !== 0);
   return (

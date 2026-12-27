@@ -1,5 +1,17 @@
 import type { Page } from "@playwright/test";
-import { behindTheScenes, expect, field, footer, next, openSample, rows, shareSample, shown, test } from "./app";
+import {
+  behindTheScenes,
+  discountField,
+  expect,
+  field,
+  footer,
+  next,
+  openSample,
+  rows,
+  shareSample,
+  shown,
+  test,
+} from "./app";
 
 const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
 
@@ -47,9 +59,11 @@ test("types in a bill, assigns the items and gets shares that add up", async ({ 
   await next(page).click();
 
   await page.waitForURL("**/hasil");
-  const amounts = (await rows(page).getByText(/^Rp[\d.]+$/).allInnerTexts()).map((text) =>
-    Number(text.replace(/\D/g, "")),
-  );
+  const amounts = (
+    await rows(page)
+      .getByText(/^Rp[\d.]+$/)
+      .allInnerTexts()
+  ).map((text) => Number(text.replace(/\D/g, "")));
   expect(amounts).toHaveLength(3);
   expect(amounts.reduce((sum, amount) => sum + amount)).toBe(38_500);
 });
@@ -57,10 +71,10 @@ test("types in a bill, assigns the items and gets shares that add up", async ({ 
 test("splits the sample dinner to the Rupiah and explains it", async ({ page }) => {
   await openSample(page, "hasil");
   for (const [name, amount] of [
-    ["Raka (yang bayar)", "Rp63.240"],
-    ["Sari", "Rp50.241"],
+    ["Raka (yang bayar)", "Rp63.238"],
+    ["Sari", "Rp50.242"],
     ["Bimo", "Rp96.153"],
-    ["Nadia", "Rp64.794"],
+    ["Nadia", "Rp64.795"],
   ]) {
     await expect(rows(page).filter({ hasText: name })).toContainText(amount);
   }
@@ -86,7 +100,7 @@ test("goes back with the browser's button and keeps every change", async ({ page
 test("keeps the bill after a reload and offers it on the next visit", async ({ page }) => {
   await openSample(page, "hasil");
   await page.reload();
-  await expect(rows(page).filter({ hasText: "Sari" })).toContainText("Rp50.241");
+  await expect(rows(page).filter({ hasText: "Sari" })).toContainText("Rp50.242");
 
   await page.goto("/");
   await page.getByRole("button", { name: "Lanjut bill terakhir" }).click();
@@ -123,6 +137,54 @@ test("edits and removes an item", async ({ page }) => {
   await rows(page).filter({ hasText: "Es kelapa muda" }).getByRole("button").click();
   await page.getByRole("button", { name: "Hapus item" }).click();
   await expect(rows(page)).toHaveCount(6);
+});
+
+test("takes a discount as a percentage, which follows the items", async ({ page }) => {
+  await openSample(page, "cek");
+  const discount = discountField(page);
+  const percent = shown(page.getByRole("button", { name: "%", exact: true }));
+  await expect(discount).toHaveValue("26.400");
+  await percent.click();
+  await expect(discount).toHaveValue("10");
+  await expect(footer(page)).toContainText("Pas, sama dengan total di struk");
+
+  // 12,5% of 264.000 is 33.000, so the total drops by 6.600.
+  await discount.fill("12,5");
+  await expect(footer(page)).toContainText("Masih kurang Rp6.600 dari struk");
+  await discount.fill("150");
+  await expect(discount).toHaveValue("12,5");
+
+  await rows(page).filter({ hasText: "Es kelapa muda" }).getByRole("button").click();
+  await page.getByRole("button", { name: "Hapus item" }).click();
+  await page.reload();
+  await expect(discount).toHaveValue("12,5");
+  await shown(page.getByRole("button", { name: "Rp", exact: true })).click();
+  await expect(discount).toHaveValue("30.250");
+
+  // Someone who typed 1 and meant 1% only has to tap the switch.
+  await discount.fill("1");
+  await percent.click();
+  await expect(discount).toHaveValue("1");
+  await expect(shown(page.locator("main"))).toContainText("Diskon 2.420");
+});
+
+test("splits evenly when the bill can be divided evenly", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ketik sendiri" }).click();
+  await page.getByRole("button", { name: "Tambah item" }).click();
+  await addItem(page, "tuki", "20001", "Simpan");
+  await discountField(page).fill("1");
+  await next(page).click();
+  for (const name of ["yuk", "hj"]) {
+    await field(page, "Nama teman").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await next(page).click();
+  for (const name of ["yuk", "hj"]) await shown(page.getByRole("button", { name, exact: true })).click();
+  await next(page).click();
+  await page.waitForURL("**/hasil");
+  for (const name of ["yuk", "hj"]) await expect(rows(page).filter({ hasText: name })).toContainText("Rp10.000");
+  await expect(shown(page.locator("main"))).not.toContainText("Sisa pembulatan");
 });
 
 test("keeps the thousands dots and the cursor in place while typing an amount", async ({ page }) => {

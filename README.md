@@ -107,7 +107,7 @@ flowchart LR
 
 ### The parts worth a look
 
-**The money always adds up.** 28.000 split three ways isn't a whole Rupiah. [`lib/split.ts`](lib/split.ts) works in exact fractions with `BigInt`, so no floating point decides who pays what. Friends' amounts round down and their discount rounds up, so nobody pays more than their exact share. The payer covers the few Rupiah left over, on a visible line called _Sisa pembulatan_. The [tests](lib/split.test.ts) check this on a worked example and on thousands of random bills.
+**The money always adds up.** 28.000 split three ways isn't a whole Rupiah. [`lib/split.ts`](lib/split.ts) works in exact fractions with `BigInt`, so no floating point decides who pays what, and rounds only once, at each person's total. Nobody pays more than their exact share. The payer covers what can't be divided, always less than Rp1 per person, on a visible line called _Sisa pembulatan_. The lines behind a total are rounded together, so they add up too. The [tests](lib/split.test.ts) check this on a worked example, a bill a tester found, and thousands of random ones.
 
 **The AI only writes a first draft.** [`lib/receipt.ts`](lib/receipt.ts) treats the model's answer as untrusted input: it is checked field by field, then goes to the same screen as a bill typed by hand. A missed item shows up as a gap from the receipt total, and the bill can't move on until the gap is gone.
 

@@ -1,5 +1,16 @@
 import type { Page } from "@playwright/test";
-import { behindTheScenes, billId, expect, field, fillPayment, footer, openSample, shareSample, sharedLink, test } from "./app";
+import {
+  behindTheScenes,
+  billId,
+  expect,
+  field,
+  fillPayment,
+  footer,
+  openSample,
+  shareSample,
+  sharedLink,
+  test,
+} from "./app";
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
@@ -16,15 +27,15 @@ test("shares a bill that a friend can open, check and pay", async ({ page, brows
   await expect(friend).toHaveTitle("Patungan sama Raka");
   await expect(friend.getByRole("button", { name: "Raka" })).toHaveCount(0);
   for (const [name, amount] of [
-    ["Sari", "Rp50.241"],
+    ["Sari", "Rp50.242"],
     ["Bimo", "Rp96.153"],
-    ["Nadia", "Rp64.794"],
+    ["Nadia", "Rp64.795"],
   ]) {
     await friend.getByRole("button", { name }).click();
     await expect(friend.locator("header")).toContainText(`${name} bayar ke Raka${amount}`);
   }
   for (const [button, text] of [
-    ["Salin jumlah", "64794"],
+    ["Salin jumlah", "64795"],
     ["Salin nomor BCA", "5550123456"],
     ["Salin nomor GoPay", "081255501234"],
   ]) {

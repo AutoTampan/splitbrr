@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DiscountField } from "@/components/discount-field";
 import { Icon } from "@/components/icons";
 import { ItemDialog } from "@/components/item-dialog";
 import { Footer, Header, MoneyInput, NextStep } from "@/components/ui";
@@ -37,7 +38,6 @@ export default function CheckPage() {
   const state = status(bill, gap, subtotal);
   const canBeRounding = gap !== null && gap !== 0 && Math.abs(gap + bill.rounding) < ROUNDING_LIMIT && subtotal > 0;
   const extras = [
-    { key: "discount", label: "Diskon", hint: rate(bill.discount, subtotal) },
     { key: "service", label: "Servis", hint: rate(bill.service, subtotal - bill.discount) },
     { key: "tax", label: "Pajak (PB1)", hint: rate(bill.tax, subtotal - bill.discount + bill.service) },
   ] as const;
@@ -79,20 +79,18 @@ export default function CheckPage() {
             <span>Subtotal</span>
             <span className="font-semibold">{number(subtotal)}</span>
           </div>
+          <DiscountField bill={bill} subtotal={subtotal} />
           {extras.map(({ key, label, hint }) => (
             <div key={key} className="flex items-center justify-between gap-3">
               <label htmlFor={key}>
                 {label} {hint && <span className="text-muted">{hint}</span>}
               </label>
-              <span className="flex items-center gap-2">
-                {key === "discount" && <span aria-hidden="true">−</span>}
-                <MoneyInput
-                  id={key}
-                  value={bill[key] || null}
-                  onChange={(value) => updateBill((b) => ({ ...b, [key]: value ?? 0 }))}
-                  className="h-11 w-32"
-                />
-              </span>
+              <MoneyInput
+                id={key}
+                value={bill[key] || null}
+                onChange={(value) => updateBill((b) => ({ ...b, [key]: value ?? 0 }))}
+                className="h-11 w-32"
+              />
             </div>
           ))}
           {bill.rounding !== 0 && (

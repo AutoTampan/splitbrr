@@ -33,8 +33,8 @@ describe("sample bill", () => {
     expect(split.shares.reduce((sum, s) => sum + s.total, 0)).toBe(274_428);
   });
 
-  it("gives everyone the total shown in the mockups", () => {
-    expect(totals(sampleBill)).toEqual({ raka: 63_240, sari: 50_241, bimo: 96_153, nadia: 64_794 });
+  it("gives everyone their exact share, rounded down", () => {
+    expect(totals(sampleBill)).toEqual({ raka: 63_238, sari: 50_242, bimo: 96_153, nadia: 64_795 });
   });
 
   it("explains Nadia's share line by line", () => {
@@ -45,12 +45,12 @@ describe("sample bill", () => {
       ["Nasi putih", 3, 7_000],
       ["Es kelapa muda", 1, 22_000],
     ]);
-    expect(nadia).toMatchObject({ discount: 6_234, service: 2_805, tax: 5_890, leftover: 0 });
+    expect(nadia).toMatchObject({ discount: 6_233, service: 2_805, tax: 5_890, leftover: 0 });
     expect(nadia.percent).toBeCloseTo(23.611, 3);
   });
 
-  it("puts the leftover Rp6 on the payer", () => {
-    expect(split.shares.map((s) => s.leftover)).toEqual([6, 0, 0, 0]);
+  it("puts the leftover Rp2 on the payer", () => {
+    expect(split.shares.map((s) => s.leftover)).toEqual([2, 0, 0, 0]);
   });
 });
 
@@ -65,9 +65,29 @@ describe("rounding", () => {
     expect(totals(bill({ items }))).toEqual({ a: 1, b: 5_000, c: 5_000 });
   });
 
-  it("puts the restaurant's own rounding on the payer, up or down", () => {
-    expect(totals(bill({ rounding: 50 }))).toEqual({ a: 3_384, b: 3_333, c: 3_333 });
-    expect(totals(bill({ rounding: -50 }))).toEqual({ a: 3_284, b: 3_333, c: 3_333 });
+  it("shares the restaurant's own rounding, up or down", () => {
+    expect(totals(bill({ rounding: 50 }))).toEqual({ a: 3_350, b: 3_350, c: 3_350 });
+    expect(totals(bill({ rounding: -50 }))).toEqual({ a: 3_318, b: 3_316, c: 3_316 });
+  });
+
+  // Found by a tester: this used to give 10.001 and 9.999, because every line was rounded by itself.
+  it.each<[string, number, Partial<Bill>]>([
+    ["a price of 20.001 less a discount of 1", 20_001, { discount: 1 }],
+    ["a discount of 1 that the restaurant rounded away", 20_000, { discount: 1, rounding: 1 }],
+  ])("splits Rp20.000 evenly between two people after %s", (_, price, over) => {
+    const items = [{ id: "x", name: "tuki", qty: 1, price, eaters: ["a", "b"] }];
+    const people = bill().people.slice(0, 2);
+    const { shares } = splitBill(bill({ people, items, ...over }));
+    expect(shares.map((s) => [s.total, s.leftover])).toEqual([
+      [10_000, 0],
+      [10_000, 0],
+    ]);
+  });
+
+  it("shows everyone the same price for a shared item when there are extras to absorb the rounding", () => {
+    const { shares } = splitBill(sampleBill);
+    const prices = shares.flatMap((s) => s.lines.filter((l) => l.itemId === "kangkung").map((l) => l.amount));
+    expect(prices).toEqual([9_333, 9_333, 9_333]);
   });
 
   it("never makes anyone negative when the discount covers everything", () => {
@@ -86,6 +106,7 @@ describe("bills it refuses", () => {
     ["bad-amount", { items: [{ ...item, price: 0.5 }] }],
     ["bad-amount", { items: [{ ...item, price: -1 }] }],
     ["bad-amount", { tax: Number.NaN }],
+    ["bad-amount", { rounding: -10_001 }],
     ["discount-too-big", { discount: 10_001 }],
   ])("%s", (code, over) => {
     expect(problem(bill(over))).toBe(code);
@@ -128,9 +149,10 @@ describe("any bill", () => {
         discount: int(subtotal),
         service: int(20_000),
         tax: int(50_000),
+        rounding: int(200),
       });
       const split = splitBill(b);
-      const expected = subtotal - b.discount + b.service + b.tax;
+      const expected = subtotal - b.discount + b.service + b.tax + b.rounding;
       expect(
         split.shares.reduce((sum, s) => sum + s.total, 0),
         `seed ${seed}`,
@@ -142,13 +164,28 @@ describe("any bill", () => {
         );
         const exact = (weight / subtotal) * expected;
         const lines = s.lines.reduce((sum, l) => sum + l.amount, 0);
-        expect(s.total, `seed ${seed}`).toBe(lines - s.discount + s.service + s.tax + s.leftover);
+        expect(s.total, `seed ${seed}`).toBe(lines - s.discount + s.service + s.tax + s.rounding + s.leftover);
         expect(s.total).toBeGreaterThanOrEqual(0);
-        if (s.personId === b.payerId) expect(s.leftover).toBeGreaterThanOrEqual(0);
-        else {
+        for (const [shown, share] of [
+          ...s.lines.map((l) => [l.amount, items.find((i) => i.id === l.itemId)!.price / l.sharedBy]),
+          ...(
+            [
+              [s.discount, b.discount],
+              [s.service, b.service],
+              [s.tax, b.tax],
+              [s.rounding, b.rounding],
+            ] as const
+          ).map(([amount, whole]) => [amount, (weight / subtotal) * whole]),
+        ]) {
+          expect(Math.abs(shown - share), `seed ${seed}`).toBeLessThan(1 + 1e-6);
+        }
+        if (s.personId === b.payerId) {
+          expect(s.leftover).toBeGreaterThanOrEqual(0);
+          expect(s.leftover, `seed ${seed}`).toBeLessThan(people.length);
+        } else {
           expect(s.leftover).toBe(0);
           expect(s.total, `seed ${seed}`).toBeLessThanOrEqual(exact + 1e-6);
-          expect(s.total, `seed ${seed}`).toBeGreaterThan(exact - items.length - 3);
+          expect(s.total, `seed ${seed}`).toBeGreaterThan(exact - 1 - 1e-6);
         }
       }
     }

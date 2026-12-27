@@ -25,7 +25,9 @@ export type Share = {
   discount: number;
   service: number;
   tax: number;
-  /** Odd Rupiah left after everyone's shares are rounded. Only the payer has any. */
+  /** Part of the restaurant's own rounding. May be negative. */
+  rounding: number;
+  /** Rupiah that can't be divided, always less than one per person. Only the payer has any. */
   leftover: number;
   total: number;
 };
@@ -54,13 +56,38 @@ function greatestCommonDivisor(a: bigint, b: bigint): bigint {
   return b === 0n ? a : greatestCommonDivisor(b, a % b);
 }
 
+/** A fraction of a Rupiah, over a denominator shared by the whole bill. */
+type Part = { value: bigint; isItem: boolean };
+
+const floor = (value: bigint, over: bigint) => (value - (((value % over) + over) % over)) / over;
+
+/**
+ * Rounds the parts of one person's total to whole Rupiah that add up to that total, rounded down.
+ * Every part ends up less than Rp1 from its exact value. The Rupiah needed to get there go to
+ * discount, service, tax and rounding first, so people who shared an item see the same price for it.
+ */
+function roundTogether(parts: Part[], over: bigint): number[] {
+  const rounded = parts.map(({ value }) => floor(value, over));
+  const rest = parts.map(({ value }, i) => value - rounded[i] * over);
+  const missing = Number(rest.reduce((a, b) => a + b, 0n) / over);
+  const order = parts
+    .map((_, i) => i)
+    .filter((i) => rest[i] > 0n)
+    .sort(
+      (a, b) =>
+        Number(parts[a].isItem) - Number(parts[b].isItem) || (rest[a] < rest[b] ? 1 : rest[a] > rest[b] ? -1 : 0),
+    );
+  for (const i of order.slice(0, missing)) rounded[i] += 1n;
+  return rounded.map(Number);
+}
+
 /**
  * Splits a bill so that the shares add up to the total exactly.
  *
- * Items are divided equally among the people who shared them. Discount, service and tax
- * follow each person's part of the subtotal. Every amount a person owes is rounded down
- * and every discount up, so friends never pay more than their exact share. What is left
- * over goes to the payer.
+ * Items are divided equally among the people who shared them. Discount, service, tax and the
+ * restaurant's rounding follow each person's part of the subtotal. Nothing is rounded until a
+ * person's total is known, and that is rounded down, so friends never pay more than their exact
+ * share. The few Rupiah that can't be divided go to the payer.
  */
 export function splitBill(bill: Bill): Split {
   const { people, items, payerId, discount, service, tax, rounding } = bill;
@@ -75,6 +102,7 @@ export function splitBill(bill: Bill): Split {
   const { subtotal, total } = billTotals(bill);
   if (subtotal === 0) throw new BillError("bad-amount");
   if (discount > subtotal) throw new BillError("discount-too-big");
+  if (total < 0) throw new BillError("bad-amount");
 
   const known = new Set(people.map((person) => person.id));
   const claimed = items.map((item) => {
@@ -93,28 +121,32 @@ export function splitBill(bill: Bill): Split {
 
   const shares = people.map(({ id }): Share => {
     const eaten = claimed.filter((item) => item.eaters.has(id));
-    const lines = eaten.map((item) => ({
-      itemId: item.id,
-      name: item.name,
-      sharedBy: item.eaters.size,
-      amount: Math.floor(item.price / item.eaters.size),
+    const slices = eaten.map((item) => (BigInt(item.price) * scale) / BigInt(item.eaters.size));
+    const part = slices.reduce((a, b) => a + b, 0n);
+    // Everything over the same denominator, `whole`, so the parts can be compared and added.
+    const items = slices.map((slice) => ({ value: slice * BigInt(subtotal), isItem: true }));
+    const extras = [-discount, service, tax, rounding].map((amount) => ({
+      value: BigInt(amount) * part,
+      isItem: false,
     }));
-    const part = eaten.reduce((acc, item) => acc + (BigInt(item.price) * scale) / BigInt(item.eaters.size), 0n);
-    const portion = (amount: number) => Number((BigInt(amount) * part) / whole);
-    const itemsTotal = sum(lines.map((line) => line.amount));
 
-    const myDiscount = Math.min(Number((BigInt(discount) * part + whole - 1n) / whole), itemsTotal);
-    const myService = portion(service);
-    const myTax = portion(tax);
+    const amounts = roundTogether([...items, ...extras], whole);
+    const [myDiscount, myService, myTax, myRounding] = amounts.slice(items.length);
     return {
       personId: id,
-      lines,
+      lines: eaten.map((item, i) => ({
+        itemId: item.id,
+        name: item.name,
+        sharedBy: item.eaters.size,
+        amount: amounts[i],
+      })),
       percent: (Number(part) / Number(whole)) * 100,
-      discount: myDiscount,
+      discount: 0 - myDiscount,
       service: myService,
       tax: myTax,
+      rounding: myRounding,
       leftover: 0,
-      total: itemsTotal - myDiscount + myService + myTax,
+      total: sum(amounts),
     };
   });
 

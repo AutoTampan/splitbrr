@@ -1,14 +1,20 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { percentOf } from "./format";
 import type { Payment } from "./shared-bill";
-import type { Bill } from "./split";
+import { type Bill, billTotals } from "./split";
 
 const KEY = "splitbrr-bill-v1";
 
 /** The link a bill was shared under. `sent` is what friends see there now, to spot later edits. */
 export type ShareLink = { id: string; secret: string; sent: string };
-export type Draft = Bill & { link?: ShareLink; payment?: Payment };
+export type Draft = Bill & {
+  link?: ShareLink;
+  payment?: Payment;
+  /** Set while the discount is typed as a percentage, as typed: "12,5". */
+  discountPercent?: string;
+};
 
 export const emptyBill: Draft = {
   people: [],
@@ -55,7 +61,12 @@ function subscribe(listener: () => void) {
 export const useBill = () => useSyncExternalStore<Draft | null>(subscribe, snapshot, () => null);
 
 export function updateBill(change: (bill: Draft) => Draft) {
-  current = change(snapshot());
+  const next = change(snapshot());
+  // A discount typed as a percentage follows the items when they change.
+  current =
+    next.discountPercent === undefined
+      ? next
+      : { ...next, discount: percentOf(next.discountPercent, billTotals(next).subtotal) };
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {

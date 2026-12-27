@@ -20,6 +20,7 @@ export { expect };
 /** Next.js keeps earlier screens in the page, hidden. This looks only at the one on display. */
 export const shown = (locator: Locator) => locator.filter({ visible: true });
 export const field = (page: Page, label: string) => shown(page.getByLabel(label));
+export const discountField = (page: Page) => shown(page.getByRole("textbox", { name: /^Diskon/ }));
 export const footer = (page: Page) => shown(page.locator("footer"));
 export const next = (page: Page) => footer(page).getByRole("link");
 export const rows = (page: Page) => shown(page.locator("main li"));
@@ -83,7 +84,9 @@ export async function receiptPhoto(browser: Browser, answer: AnswerName) {
 }
 
 export async function pickPhoto(page: Page, photo: Awaited<ReturnType<typeof receiptPhoto>>) {
-  await shown(page.locator("label", { hasText: "Pilih dari galeri" })).locator("input").setInputFiles(photo);
+  await shown(page.locator("label", { hasText: "Pilih dari galeri" }))
+    .locator("input")
+    .setInputFiles(photo);
 }
 
 /** Every main screen, and how to get there. */
@@ -99,6 +102,11 @@ export const screens: Record<string, (page: Page, browser: Browser) => Promise<u
     await openSample(page, "cek");
     await field(page, "Total di struk").fill("275000");
     await expect(footer(page)).toContainText("Masih kurang Rp572");
+  },
+  "cek-persen": async (page) => {
+    await openSample(page, "cek");
+    await shown(page.getByRole("button", { name: "%", exact: true })).click();
+    await expect(discountField(page)).toHaveValue("10");
   },
   "ubah-item": async (page) => {
     await openSample(page, "cek");
