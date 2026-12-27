@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Lilita_One, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { PageMotion } from "@/components/page-motion";
 import "./globals.css";
 
 const lilita = Lilita_One({ variable: "--font-lilita", subsets: ["latin"], weight: "400" });
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
       </head>
       <body className="font-sans">
+        <Suspense>
+          <PageMotion />
+        </Suspense>
         <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col overflow-x-clip">{children}</div>
       </body>
     </html>

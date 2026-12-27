@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { bounce } from "@/lib/bounce";
 import { number } from "@/lib/format";
 import { Icon } from "./icons";
 
@@ -31,7 +32,10 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={(event) => {
+        bounce(event.currentTarget);
+        toggle();
+      }}
       aria-label="Ganti tema terang atau gelap"
       className={`flex size-11 flex-none items-center justify-center rounded-xl ${className}`}
     >

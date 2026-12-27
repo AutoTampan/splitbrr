@@ -5,6 +5,7 @@ import { SnackAvatar } from "@/components/art";
 import { Breakdown } from "@/components/breakdown";
 import { CopyButton } from "@/components/copy-button";
 import { Awning, ThemeToggle } from "@/components/ui";
+import { bounce } from "@/lib/bounce";
 import { rupiah } from "@/lib/format";
 import type { SharedBill } from "@/lib/shared-bill";
 import { splitBill } from "@/lib/split";
@@ -37,7 +38,10 @@ export function FriendBill({ bill, payment }: SharedBill) {
                 key={person.id}
                 type="button"
                 aria-pressed={person === me}
-                onClick={() => setPicked(person.id)}
+                onClick={(event) => {
+                  bounce(event.currentTarget);
+                  setPicked(person.id);
+                }}
                 className={`flex min-h-[50px] min-w-0 grow items-center justify-center gap-2 rounded-full border-2 px-2.5 text-[15px] font-bold ${person === me ? "border-sun bg-sun text-night" : "border-[#8D9BEA]"}`}
               >
                 <SnackAvatar snack={person.snack} size={32} />
@@ -47,7 +51,7 @@ export function FriendBill({ bill, payment }: SharedBill) {
           </div>
           <div aria-live="polite">
             {me && share && (
-              <div className="mt-5 flex items-end justify-between gap-3">
+              <div key={me.id} className="rise mt-5 flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[15px]">
                     {me.name} bayar ke {payer.name}
@@ -71,7 +75,7 @@ export function FriendBill({ bill, payment }: SharedBill) {
           <>
             <section>
               <h2 className="mb-1 font-display text-[22px] text-link">Kok segini?</h2>
-              <Breakdown share={share} mine />
+              <Breakdown key={me.id} share={share} mine />
             </section>
             {share.total > 0 && (
               <section>

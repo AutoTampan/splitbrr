@@ -131,7 +131,7 @@ export default function CheckPage() {
         warn={state.warn}
         note={
           <span className="flex flex-wrap items-center justify-center gap-x-2">
-            {state.match && <Icon name="check" size={20} />}
+            {state.match && <Icon name="check" size={20} className="pop-in" />}
             {state.note}
             {canBeRounding && (
               <button

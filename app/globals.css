@@ -251,3 +251,70 @@ body {
     display: none;
   }
 }
+
+/* Movement in the app. Short, and absent for people who ask their device to reduce motion. */
+@media (prefers-reduced-motion: no-preference) {
+  /* The header stays still, so it is clear that only the step changed. See PageMotion. */
+  [data-slide="forward"] main {
+    animation: slide-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    --slide-from: 64px;
+  }
+  [data-slide="back"] main {
+    animation: slide-in 0.28s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    --slide-from: -64px;
+  }
+
+  button:not(:disabled),
+  a,
+  label:has(> input[type="file"]) {
+    transition: scale 0.25s cubic-bezier(0.3, 1.8, 0.5, 1);
+  }
+  button:not(:disabled):active,
+  a:active,
+  label:has(> input[type="file"]):active {
+    scale: 0.96;
+    transition-duration: 0.06s;
+  }
+
+  .pop-in {
+    animation: pop-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+  }
+  .rise {
+    animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  dialog[open] {
+    animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  dialog[open]::backdrop {
+    animation: appear 0.2s ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    translate: var(--slide-from) 0;
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    scale: 0.5;
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 12px;
+    opacity: 0;
+  }
+}
+@keyframes sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

@@ -12,6 +12,7 @@ export default function FriendsPage() {
   const bill = useBill();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [justAdded, setJustAdded] = useState("");
   const header = (
     <Header title="Siapa aja yang makan?" back="/cek">
       Cukup nama, nggak perlu daftar
@@ -34,6 +35,7 @@ export default function FriendsPage() {
     let snack = 0;
     while (people.some((person) => person.snack === snack)) snack++;
     updateBill((b) => ({ ...b, people: [...b.people, { id, name: trimmed, snack }], payerId: b.payerId ?? id }));
+    setJustAdded(id);
     setName("");
     setError("");
   }
@@ -84,7 +86,8 @@ export default function FriendsPage() {
           {people.map((person) => (
             <li
               key={person.id}
-              className={`relative flex flex-col items-center rounded-[20px] border-2 px-2 pb-3.5 pt-4 ${person.id === bill.payerId ? "border-link" : "border-line"}`}
+              onAnimationEnd={() => setJustAdded("")}
+              className={`${person.id === justAdded ? "pop-in" : ""} relative flex flex-col items-center rounded-[20px] border-2 px-2 pb-3.5 pt-4 ${person.id === bill.payerId ? "border-link" : "border-line"}`}
             >
               <SnackAvatar snack={person.snack} size={84} />
               <p className="mt-2.5 max-w-full break-words text-center text-lg font-bold leading-tight">{person.name}</p>

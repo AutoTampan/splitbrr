@@ -4,6 +4,7 @@ import { SnackAvatar } from "@/components/art";
 import { Icon } from "@/components/icons";
 import { Footer, Header, NextStep } from "@/components/ui";
 import { updateBill, useBill } from "@/lib/bill-store";
+import { bounce } from "@/lib/bounce";
 import { number } from "@/lib/format";
 
 function toggle(itemId: string, personId: string) {
@@ -58,7 +59,10 @@ export default function WhoAtePage() {
                       type="button"
                       aria-label={person.name}
                       aria-pressed={ate}
-                      onClick={() => toggle(item.id, person.id)}
+                      onClick={(event) => {
+                        bounce(event.currentTarget);
+                        toggle(item.id, person.id);
+                      }}
                       className="relative size-11 rounded-full"
                     >
                       {ate ? (

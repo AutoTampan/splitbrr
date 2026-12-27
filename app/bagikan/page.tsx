@@ -140,7 +140,7 @@ function ShareForm({ draft }: { draft: Draft }) {
         <Field id="holder" label="Atas nama" value={payment.holder} onChange={set("holder")} />
 
         {upToDate && url && (
-          <section aria-labelledby="message-title" className="mt-1">
+          <section aria-labelledby="message-title" className="rise mt-1">
             <h2 id="message-title" className="mb-2 text-sm font-semibold">
               Pesan yang terkirim
             </h2>

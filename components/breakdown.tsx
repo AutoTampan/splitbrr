@@ -21,7 +21,7 @@ export function Breakdown({ share, mine = false }: { share: Share; mine?: boolea
     { label: "Sisa pembulatan", amount: share.leftover },
   ].filter((extra) => extra.amount !== 0);
   return (
-    <div className="mb-2.5 mt-1 flex flex-col gap-1 rounded-2xl bg-card px-3.5 py-3 text-sm">
+    <div className="rise mb-2.5 mt-1 flex flex-col gap-1 rounded-2xl bg-card px-3.5 py-3 text-sm">
       {share.lines.map((line) => (
         <Line
           key={line.itemId}

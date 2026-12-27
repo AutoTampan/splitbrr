@@ -69,11 +69,15 @@ export default function ResultPage() {
       </Header>
       <main className="px-5 pt-1">
         <ul>
-          {split.shares.map((share) => {
+          {split.shares.map((share, i) => {
             const person = bill.people.find((p) => p.id === share.personId)!;
             const open = toggled[person.id] ?? person.id === payer.id;
             return (
-              <li key={person.id} className="border-b border-line py-0.5">
+              <li
+                key={person.id}
+                className="rise border-b border-line py-0.5"
+                style={{ animationDelay: `${Math.min(i, 6) * 50}ms` }}
+              >
                 <button
                   type="button"
                   aria-expanded={open}
