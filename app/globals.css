@@ -15,6 +15,9 @@
   --danger: #c0153f;
   --awning-light: #ffffff;
   --awning-blue: #1c35b8;
+  --chat: #ede6da;
+  --bubble: #d9fdd3;
+  --chat-link: #0b5cad;
   color-scheme: light;
 }
 
@@ -33,6 +36,9 @@
   --danger: #ff9db3;
   --awning-light: #d5dbf7;
   --awning-blue: #3d5af1;
+  --chat: #0b141a;
+  --bubble: #005c4b;
+  --chat-link: #8fd0ff;
   color-scheme: dark;
 }
 
@@ -51,6 +57,9 @@
   --color-danger: var(--danger);
   --color-awning-light: var(--awning-light);
   --color-awning-blue: var(--awning-blue);
+  --color-chat: var(--chat);
+  --color-bubble: var(--bubble);
+  --color-chat-link: var(--chat-link);
   /* The same in both themes. */
   --color-sun: #ffd426;
   --color-night: #131a3f;

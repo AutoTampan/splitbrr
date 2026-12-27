@@ -1,11 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Payment } from "./shared-bill";
 import type { Bill } from "./split";
 
 const KEY = "splitbrr-bill-v1";
 
-export const emptyBill: Bill = {
+/** The link a bill was shared under. `sent` is what friends see there now, to spot later edits. */
+export type ShareLink = { id: string; secret: string; sent: string };
+export type Draft = Bill & { link?: ShareLink; payment?: Payment };
+
+export const emptyBill: Draft = {
   people: [],
   payerId: null,
   items: [],
@@ -16,10 +21,10 @@ export const emptyBill: Bill = {
   receiptTotal: null,
 };
 
-let current: Bill | null = null;
+let current: Draft | null = null;
 const listeners = new Set<() => void>();
 
-function read(): Bill {
+function read(): Draft {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
     if (saved && Array.isArray(saved.items) && Array.isArray(saved.people)) return { ...emptyBill, ...saved };
@@ -47,9 +52,9 @@ function subscribe(listener: () => void) {
 }
 
 /** The bill being worked on, or null until the browser's saved draft has been read. */
-export const useBill = () => useSyncExternalStore<Bill | null>(subscribe, snapshot, () => null);
+export const useBill = () => useSyncExternalStore<Draft | null>(subscribe, snapshot, () => null);
 
-export function updateBill(change: (bill: Bill) => Bill) {
+export function updateBill(change: (bill: Draft) => Draft) {
   current = change(snapshot());
   try {
     localStorage.setItem(KEY, JSON.stringify(current));

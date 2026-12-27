@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SnackAvatar } from "@/components/art";
+import { Breakdown } from "@/components/breakdown";
 import { Icon } from "@/components/icons";
-import { Footer, Header, buttonStyles } from "@/components/ui";
+import { Footer, Header, NextStep, buttonStyles } from "@/components/ui";
 import { useBill } from "@/lib/bill-store";
-import { number, percent, rupiah } from "@/lib/format";
-import { type Bill, BillError, type BillProblem, type Share, type Split, billTotals, splitBill } from "@/lib/split";
+import { rupiah } from "@/lib/format";
+import { type Bill, BillError, type BillProblem, type Split, billTotals, splitBill } from "@/lib/split";
 
 type Problem = BillProblem | "receipt-gap";
 
@@ -29,60 +30,6 @@ function trySplit(bill: Bill): Split | Problem {
     if (error instanceof BillError) return error.code;
     throw error;
   }
-}
-
-function summary(bill: Bill, split: Split, payerName: string) {
-  const friends = split.shares
-    .filter((share) => share.personId !== bill.payerId && share.total > 0)
-    .map((share) => `${bill.people.find((person) => person.id === share.personId)?.name}: ${rupiah(share.total)}`);
-  return [
-    `Patungan ${rupiah(split.total)}, udah dibayarin ${payerName} dulu.`,
-    "",
-    ...friends,
-    "",
-    "Dihitung pakai Splitbrr",
-  ].join("\n");
-}
-
-function Line({ label, note, amount }: { label: string; note?: string; amount: number }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <span className="min-w-0 break-words">
-        {label} {note && <span className="text-muted">{note}</span>}
-      </span>
-      <span className="font-semibold">{number(amount)}</span>
-    </div>
-  );
-}
-
-function Breakdown({ share }: { share: Share }) {
-  const extras = [
-    { label: "Diskon", amount: -share.discount },
-    { label: "Servis", amount: share.service },
-    { label: "Pajak PB1", amount: share.tax },
-    { label: "Sisa pembulatan", amount: share.leftover },
-  ].filter((extra) => extra.amount !== 0);
-  return (
-    <div className="mb-2.5 mt-1 flex flex-col gap-1 rounded-2xl bg-card px-3.5 py-3 text-sm">
-      {share.lines.map((line) => (
-        <Line
-          key={line.itemId}
-          label={line.name}
-          note={line.sharedBy > 1 ? `dibagi ${line.sharedBy}` : undefined}
-          amount={line.amount}
-        />
-      ))}
-      {extras.length > 0 && share.lines.length > 0 && <hr className="my-1 border-line" />}
-      {extras.map((extra) => (
-        <Line key={extra.label} {...extra} />
-      ))}
-      <p className="mt-1 text-[13px] leading-snug text-muted">
-        {share.lines.length > 0
-          ? `Pesanannya ${percent(share.percent)} dari subtotal, jadi diskon, servis, dan pajak ikut ${percent(share.percent)}.`
-          : "Nggak ikut makan apa-apa di bill ini."}
-      </p>
-    </div>
-  );
 }
 
 export default function ResultPage() {
@@ -158,15 +105,9 @@ export default function ResultPage() {
         </p>
       </main>
       <Footer>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(summary(bill, split, payer.name))}`}
-          target="_blank"
-          rel="noreferrer"
-          className={buttonStyles.sun}
-        >
-          <Icon name="send" />
-          Kirim ringkasan ke WhatsApp
-        </a>
+        <NextStep href="/bagikan" ready>
+          Bagikan ke teman
+        </NextStep>
       </Footer>
     </>
   );

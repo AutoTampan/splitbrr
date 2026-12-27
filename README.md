@@ -16,7 +16,17 @@ npm run typecheck
 
 What works: typing in a bill, adding friends, tapping who had what, and the result with a "Kok segini?" breakdown per person. The bill is kept in the browser (`localStorage`).
 
-Not built yet: the shareable bill page and scanning a receipt from a photo.
+Not built yet: scanning a receipt from a photo.
+
+## Sharing a bill
+
+`/bagikan` saves the bill and gives back a link, `/b/<id>`, that friends open without logging in. It needs a Supabase
+project: run the SQL in `supabase/migrations` there, then copy `.env.example` to `.env.local` and fill it in. Everything
+else works without it.
+
+- Anyone with the link can see the names, the items and the payment details. Bills can't be listed.
+- The browser that made the link keeps a secret, so sharing again after an edit updates the same link.
+- A link is deleted 30 days after its last update.
 
 ## How the split works
 
