@@ -9,7 +9,7 @@ for (const theme of ["light", "dark"] as const) {
       test(`${name} still looks the same`, async ({ page, browser }) => {
         await open(page, browser);
         await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
-          maxDiffPixelRatio: 0.005,
+          maxDiffPixels: 200,
           // The link is different every time.
           mask: [page.locator("p", { hasText: /^http\S+\/b\// })],
         });
