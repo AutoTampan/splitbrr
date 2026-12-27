@@ -6,7 +6,7 @@ This repository holds the design mockups. There is no app code yet.
 
 ## See the screens
 
-Open `mockups/index.html` in a browser and follow the main buttons. Tap the cookie to replay the intro. Other controls are not wired up.
+Open `mockups/index.html` in a browser and follow the main buttons. Tap the cookie to replay the intro. The sun or moon button switches between the light and dark theme on every screen. Your choice is remembered, and until you pick one the screens follow your device. Other controls are not wired up.
 
 | Screen | File |
 | --- | --- |
@@ -19,7 +19,7 @@ Open `mockups/index.html` in a browser and follow the main buttons. Tap the cook
 | Friend's page | `mockups/halaman-teman.html` |
 | Logo sheet | `mockups/logo.html` |
 
-Pictures of each screen are in `mockups/screens`, and the logo as SVG is in `logo`.
+Pictures of each screen, in both themes, are in `mockups/screens`, and the logo as SVG is in `logo`.
 
 ## Sample bill
 
