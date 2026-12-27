@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Awning, buttonStyles } from "@/components/ui";
+import { buttonStyles } from "@/components/button-styles";
+import { Awning } from "@/components/ui";
 
 export default function BillNotFound() {
   return (

@@ -1,7 +1,8 @@
 import "server-only";
 import { type Receipt, parseReceipt, receiptPrompt, receiptSchema } from "./receipt";
 
-const URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
+/** The browser tests point this at a stand-in. */
+const URL = process.env.GEMINI_URL ?? "https://generativelanguage.googleapis.com/v1beta/interactions";
 const MODEL = "gemini-3.5-flash-lite";
 
 export class GeminiBusyError extends Error {}

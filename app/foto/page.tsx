@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { buttonStyles } from "@/components/button-styles";
 import { Icon } from "@/components/icons";
-import { Footer, Header, buttonStyles } from "@/components/ui";
+import { Footer, Header } from "@/components/ui";
 import { emptyBill, newId, updateBill, useBill } from "@/lib/bill-store";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { type ScanProblem, scanReceipt } from "./actions";

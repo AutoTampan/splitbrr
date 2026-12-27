@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Lilita_One, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { PageMotion } from "@/components/page-motion";
+import { ThemeKeeper } from "@/components/theme-keeper";
+import { applyTheme } from "@/lib/theme";
 import "./globals.css";
 
 const lilita = Lilita_One({ variable: "--font-lilita", subsets: ["latin"], weight: "400" });
@@ -12,10 +14,6 @@ export const metadata: Metadata = {
   description: "Patungan beres sebelum bubar. Tiap orang tahu bayar berapa, dan kenapa segitu.",
 };
 
-// Runs before the first paint, so a saved dark theme never flashes white.
-const applyTheme = `(function(){var t;try{t=localStorage.getItem("splitbrr-theme")}catch(e){}
-document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -25,9 +23,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${lilita.variable} ${jakarta.variable} antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: applyTheme }} />
+        {/* Runs before the first paint, so a saved dark theme never flashes white. */}
+        <script dangerouslySetInnerHTML={{ __html: `(${applyTheme})()` }} />
       </head>
       <body className="font-sans">
+        <ThemeKeeper />
         <Suspense>
           <PageMotion />
         </Suspense>

@@ -1,6 +1,7 @@
 "use client";
 
-import { Awning, buttonStyles } from "@/components/ui";
+import { buttonStyles } from "@/components/button-styles";
+import { Awning } from "@/components/ui";
 
 export default function BillLoadError({ retry }: { error: unknown; retry: () => void }) {
   return (

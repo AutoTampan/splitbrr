@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { newId, updateBill } from "@/lib/bill-store";
 import type { Item } from "@/lib/split";
+import { buttonStyles } from "./button-styles";
 import { Icon } from "./icons";
-import { MoneyInput, buttonStyles } from "./ui";
+import { MoneyInput } from "./ui";
 
 const field =
   "h-[50px] w-full min-w-0 rounded-xl border-2 border-muted bg-ground px-3 font-semibold placeholder:text-muted";

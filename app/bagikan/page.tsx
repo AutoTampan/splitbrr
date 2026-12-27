@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { buttonStyles } from "@/components/button-styles";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icons";
-import { Footer, Header, buttonStyles } from "@/components/ui";
+import { Footer, Header } from "@/components/ui";
 import { type Draft, updateBill, useBill } from "@/lib/bill-store";
 import { rupiah } from "@/lib/format";
 import { type Payment, emptyPayment, isPayable, parseSharedBill } from "@/lib/shared-bill";

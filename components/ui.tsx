@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { bounce } from "@/lib/bounce";
 import { number } from "@/lib/format";
+import { buttonStyles } from "./button-styles";
 import { Icon } from "./icons";
 
 export function Awning({ sunny = false }: { sunny?: boolean }) {
@@ -64,14 +65,6 @@ export function Header({ title, back, field = false, children }: HeaderProps) {
     </header>
   );
 }
-
-const button =
-  "flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl px-4 text-[17px] font-bold disabled:cursor-not-allowed disabled:opacity-50";
-export const buttonStyles = {
-  blue: `${button} bg-button text-white`,
-  sun: `${button} bg-sun text-night`,
-  outline: `${button} border-2 border-link text-link`,
-};
 
 type FooterProps = { note?: React.ReactNode; warn?: boolean; children: React.ReactNode };
 
