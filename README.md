@@ -16,7 +16,6 @@ npm run typecheck
 
 What works: typing in a bill, adding friends, tapping who had what, and the result with a "Kok segini?" breakdown per person. The bill is kept in the browser (`localStorage`).
 
-Not built yet: scanning a receipt from a photo.
 
 ## Sharing a bill
 
@@ -27,6 +26,17 @@ else works without it.
 - Anyone with the link can see the names, the items and the payment details. Bills can't be listed.
 - The browser that made the link keeps a secret, so sharing again after an edit updates the same link.
 - A link is deleted 30 days after its last update.
+
+## Scanning a receipt
+
+`/foto` shrinks the photo in the browser, and the server asks Gemini to read it. The result is only a first draft of the
+bill: it goes to the same check screen as a bill typed by hand, which won't continue until it matches the receipt total.
+It needs `GEMINI_API_KEY` and the database from the section above.
+
+- Splitbrr doesn't store the photo. On Gemini's free tier, Google may use it to improve its products, and the screen
+  says so before anything is sent.
+- Limits per day: 10 scans per browser, 60 per network and 200 for the whole app. They are set in the `take_scan`
+  migration.
 
 ## How the split works
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SplitCookie } from "@/components/art";
@@ -32,7 +33,8 @@ export default function StartPage() {
     router.push("/cek");
   };
   const startOver = () => {
-    if (window.confirm("Bill terakhir bakal kehapus. Mulai baru?")) start(emptyBill);
+    // Clearing the draft brings back the choice between a photo and typing.
+    if (window.confirm("Bill terakhir bakal kehapus. Mulai baru?")) updateBill(() => emptyBill);
   };
   const replay = () => {
     setPlaying(false);
@@ -104,13 +106,13 @@ export default function StartPage() {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => start(emptyBill)} className={buttonStyles.sun}>
+            <Link href="/foto" className={buttonStyles.sun}>
+              <Icon name="camera" />
+              Foto struk
+            </Link>
+            <button type="button" onClick={() => start(emptyBill)} className={buttonStyles.outline}>
               <Icon name="pen" />
               Ketik sendiri
-            </button>
-            <button type="button" disabled className={buttonStyles.outline}>
-              <Icon name="camera" />
-              Foto struk (segera)
             </button>
             <button
               type="button"
