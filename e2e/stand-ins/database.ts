@@ -6,28 +6,35 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 const migrations = join(import.meta.dirname, "../../supabase/migrations");
 
 /**
- * A real Postgres, in memory, built by the same migrations as the live database.
- * It starts with what a Supabase project already has: the API roles and their default rights,
- * pgcrypto, and pg_cron. PGlite has no pg_cron, so scheduled jobs are only written down.
+ * What the live database starts with: the API roles and their default rights, pgcrypto and pg_cron.
+ * Plain Postgres has no pg_cron, so scheduled jobs are only written down.
  */
+const supabase = `
+  do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
+  do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+  grant usage on schema public to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant all on functions to anon, authenticated;
+  create schema extensions;
+  create extension pgcrypto schema extensions;
+  create schema cron;
+  create table cron.job (jobname text primary key, schedule text, command text);
+  create function cron.schedule(text, text, text) returns void language sql
+    as $$ insert into cron.job values ($1, $2, $3) $$;
+`;
+
+/** Everything needed to turn an empty Postgres into a copy of the live database, in order. */
+export const setup = [
+  supabase,
+  ...readdirSync(migrations)
+    .sort()
+    .map((file) => readFileSync(join(migrations, file), "utf8").replace("create extension if not exists pg_cron;", "")),
+];
+
+/** A real Postgres, in memory. */
 export async function createDatabase() {
   const db = await PGlite.create({ extensions: { pgcrypto } });
-  await db.exec(`
-    create role anon nologin;
-    create role authenticated nologin;
-    grant usage on schema public to anon, authenticated;
-    alter default privileges in schema public grant all on tables to anon, authenticated;
-    alter default privileges in schema public grant all on functions to anon, authenticated;
-    create schema extensions;
-    create extension pgcrypto schema extensions;
-    create schema cron;
-    create table cron.job (jobname text primary key, schedule text, command text);
-    create function cron.schedule(text, text, text) returns void language sql
-      as $$ insert into cron.job values ($1, $2, $3) $$;
-  `);
-  for (const file of readdirSync(migrations).sort()) {
-    await db.exec(readFileSync(join(migrations, file), "utf8").replace("create extension if not exists pg_cron;", ""));
-  }
+  for (const sql of setup) await db.exec(sql);
   return db;
 }
 

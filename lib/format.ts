@@ -15,6 +15,22 @@ export function rate(amount: number, base: number): string | null {
   return `${String(halves / 2).replace(".", ",")}%`;
 }
 
+const letters = new Intl.Segmenter("id-ID");
+const spelled = (text: string) => Array.from(letters.segment(text), ({ segment }) => segment);
+
+/** The first two letters. An emoji counts as one, and is never cut in half. */
+export const initials = (name: string) => spelled(name).slice(0, 2).join("").trim();
+
+/** As many whole letters as fit in `max`. Half an emoji can't be saved in the database. */
+export function firstLetters(text: string, max: number): string {
+  let kept = "";
+  for (const letter of spelled(text.toWellFormed())) {
+    if (kept.length + letter.length > max) break;
+    kept += letter;
+  }
+  return kept;
+}
+
 /** Tidies a percentage while it is typed: "12.5" becomes "12,5". Null when it can't be one. */
 export function typedPercent(text: string): string | null {
   const tidy = text.replace(".", ",").replace(/^0+(?=\d)/, "");

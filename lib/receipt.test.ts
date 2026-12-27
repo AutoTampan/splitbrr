@@ -52,6 +52,11 @@ describe("parseReceipt", () => {
     ]);
   });
 
+  it("never cuts an emoji in half, which the database refuses", () => {
+    const items = [{ name: "x".repeat(59) + "🍚", qty: 1, price: 10_000 }];
+    expect(parseReceipt({ ...answer, items })?.items[0].name).toBe("x".repeat(59));
+  });
+
   it("leaves the total empty when it could not be read", () => {
     expect(parseReceipt({ ...answer, total: null })?.receiptTotal).toBeNull();
     expect(parseReceipt({ ...answer, total: 0 })?.receiptTotal).toBeNull();

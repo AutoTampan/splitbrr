@@ -2,8 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
-
-const steps = ["/", "/foto", "/cek", "/teman", "/makan", "/hasil", "/bagikan"];
+import { steps } from "@/lib/steps";
 
 /**
  * Tells the CSS which way a new screen should slide in, from the order of the steps.

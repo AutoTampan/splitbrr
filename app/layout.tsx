@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Lilita_One, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
 import { PageMotion } from "@/components/page-motion";
+import { StayReady } from "@/components/stay-ready";
 import { ThemeKeeper } from "@/components/theme-keeper";
 import { applyTheme } from "@/lib/theme";
 import "./globals.css";
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="font-sans">
         <ThemeKeeper />
+        <StayReady />
         <Suspense>
           <PageMotion />
         </Suspense>

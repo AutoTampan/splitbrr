@@ -1,15 +1,15 @@
-"use server";
-
 import { createHmac, randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { callDatabase } from "@/lib/database";
 import { GeminiBusyError, readReceipt } from "@/lib/gemini";
 import type { Receipt } from "@/lib/receipt";
+import { isSameOrigin } from "@/lib/same-origin";
 
 export type ScanProblem = "limit" | "busy" | "unreadable" | "failed";
+export type ScanResult = Receipt | { problem: ScanProblem };
 
 const BROWSER = "splitbrr-browser";
-/** Server Functions accept 1 MB. The browser shrinks photos to fit. */
+/** The browser shrinks photos to fit. */
 const MAX_BYTES = 950_000;
 
 /** Counts this scan against today's limits. False when one of them is used up. */
@@ -22,8 +22,7 @@ async function takeScan(secret: string) {
   return (await callDatabase("take_scan", { p_browser: hash(browser), p_network: hash(network) })) === true;
 }
 
-export async function scanReceipt(form: FormData): Promise<Receipt | { problem: ScanProblem }> {
-  const photo = form.get("photo");
+async function scan(photo: FormDataEntryValue | null | undefined): Promise<ScanResult> {
   if (!(photo instanceof File) || photo.type !== "image/jpeg" || photo.size === 0 || photo.size > MAX_BYTES) {
     return { problem: "failed" };
   }
@@ -36,4 +35,10 @@ export async function scanReceipt(form: FormData): Promise<Receipt | { problem: 
     console.error(error);
     return { problem: error instanceof GeminiBusyError ? "busy" : "failed" };
   }
+}
+
+export async function POST(request: Request) {
+  if (!isSameOrigin(request)) return new Response(null, { status: 403 });
+  const form = await request.formData().catch(() => null);
+  return Response.json(await scan(form?.get("photo")));
 }

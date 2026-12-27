@@ -78,6 +78,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Safari on iPhone zooms in on a field with smaller letters, and stays zoomed in. */
+@layer base {
+  input,
+  select {
+    font-size: 16px;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;

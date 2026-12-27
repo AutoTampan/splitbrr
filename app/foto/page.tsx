@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
 import { Icon } from "@/components/icons";
 import { Footer, Header } from "@/components/ui";
+import { ask } from "@/lib/ask";
 import { emptyBill, newId, updateBill, useBill } from "@/lib/bill-store";
 import { shrinkPhoto } from "@/lib/shrink-photo";
-import { type ScanProblem, scanReceipt } from "./actions";
+import type { ScanProblem, ScanResult } from "../api/scan/route";
 
 const messages: Record<ScanProblem | "unopened", string> = {
   limit: "Jatah foto hari ini udah habis. Besok bisa lagi, sekarang ketik sendiri dulu.",
@@ -51,7 +52,7 @@ export default function PhotoPage() {
   const bill = useBill();
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [problem, setProblem] = useState<keyof typeof messages | null>(null);
-  const [reading, startReading] = useTransition();
+  const [reading, setReading] = useState(false);
   useEffect(() => () => URL.revokeObjectURL(photo?.url ?? ""), [photo]);
 
   async function pick(file: File) {
@@ -60,19 +61,19 @@ export default function PhotoPage() {
     setPhoto(blob && { blob, url: URL.createObjectURL(blob) });
   }
 
-  function read() {
+  async function read() {
     if (!photo) return;
     if (bill?.items.length && !window.confirm("Item yang udah ada bakal diganti isi foto ini. Lanjut?")) return;
     setProblem(null);
-    startReading(async () => {
-      const form = new FormData();
-      form.set("photo", photo.blob, "struk.jpg");
-      const result = await scanReceipt(form).catch(() => ({ problem: "failed" }) as const);
-      if ("problem" in result) return setProblem(result.problem);
-      const items = result.items.map((item) => ({ ...item, id: newId(), eaters: [] }));
-      updateBill(({ people, payerId }) => ({ ...emptyBill, people, payerId, ...result, items }));
-      router.push("/cek");
-    });
+    setReading(true);
+    const form = new FormData();
+    form.set("photo", photo.blob, "struk.jpg");
+    const result = await ask<ScanResult>("/api/scan", form, 60).catch(() => ({ problem: "failed" }) as const);
+    setReading(false);
+    if ("problem" in result) return setProblem(result.problem);
+    const items = result.items.map((item) => ({ ...item, id: newId(), eaters: [] }));
+    updateBill(({ people, payerId }) => ({ ...emptyBill, people, payerId, ...result, items }));
+    router.push("/cek");
   }
 
   return (

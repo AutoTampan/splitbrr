@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
 import { CopyButton } from "@/components/copy-button";
 import { Icon } from "@/components/icons";
 import { Footer, Header } from "@/components/ui";
+import { ask } from "@/lib/ask";
 import { type Draft, updateBill, useBill } from "@/lib/bill-store";
 import { rupiah } from "@/lib/format";
 import { type Payment, emptyPayment, isPayable, parseSharedBill } from "@/lib/shared-bill";
 import { billTotals } from "@/lib/split";
-import { shareBill } from "./actions";
+import type { ShareResult } from "../api/bill/route";
 
 const REMEMBERED = "splitbrr-payment-v1";
 
@@ -71,7 +72,7 @@ function ShareForm({ draft }: { draft: Draft }) {
     return { ...remembered, holder: remembered.holder || payerName };
   });
   const [error, setError] = useState("");
-  const [saving, startSaving] = useTransition();
+  const [saving, setSaving] = useState(false);
 
   // Null while a payment detail is missing, and also when the bill itself isn't finished.
   const shared = parseSharedBill({ bill, payment });
@@ -87,24 +88,21 @@ function ShareForm({ draft }: { draft: Draft }) {
     updateBill((b) => ({ ...b, payment: next }));
   };
 
-  const save = () =>
-    startSaving(async () => {
-      if (!shared || !current) return;
-      const result = await shareBill(shared, link && { id: link.id, secret: link.secret }).catch(
-        () => ({ error: "failed" }) as const,
-      );
-      if ("error" in result) {
-        setError("Link-nya gagal dibuat. Cek internet, lalu coba lagi.");
-        return;
-      }
-      setError("");
-      updateBill((b) => ({ ...b, link: { id: result.id, secret: result.secret, sent: current } }));
-      try {
-        localStorage.setItem(REMEMBERED, JSON.stringify(payment));
-      } catch {
-        // They will have to type it again next time.
-      }
-    });
+  const save = async () => {
+    if (!shared || !current) return;
+    setSaving(true);
+    const key = link && { id: link.id, secret: link.secret };
+    const result = await ask<ShareResult>("/api/bill", JSON.stringify({ shared, link: key }), 30).catch(() => null);
+    setSaving(false);
+    if (!result) return setError("Link-nya gagal dibuat. Cek internet, lalu coba lagi.");
+    setError("");
+    updateBill((b) => ({ ...b, link: { id: result.id, secret: result.secret, sent: current } }));
+    try {
+      localStorage.setItem(REMEMBERED, JSON.stringify(payment));
+    } catch {
+      // They will have to type it again next time.
+    }
+  };
 
   if (isPayable(payment) && !shared) {
     return (

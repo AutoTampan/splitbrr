@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentOf, typedPercent } from "./format";
+import { initials, percentOf, typedPercent } from "./format";
 
 describe("typing a percentage", () => {
   it.each([
@@ -17,6 +17,15 @@ describe("typing a percentage", () => {
   it.each(["101", "100,5", "1,234", "-5", "abc", "1,2,3", ","])("ignores %j", (typed) => {
     expect(typedPercent(typed)).toBeNull();
   });
+});
+
+it.each([
+  ["Raka", "Ra"],
+  ["Z", "Z"],
+  ["R🔥", "R🔥"],
+  ["👨‍👩‍👧‍👦 Keluarga", "👨‍👩‍👧‍👦"],
+])("shortens %s to %s", (name, short) => {
+  expect(initials(name)).toBe(short);
 });
 
 it.each([

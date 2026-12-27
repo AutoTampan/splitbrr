@@ -1,3 +1,4 @@
+import { firstLetters } from "./format";
 import type { Item } from "./split";
 
 /** What a receipt says about the bill. People and who ate what come later. */
@@ -68,7 +69,7 @@ export function parseReceipt(answer: unknown): Receipt | null {
     if (line.price < 0) discount += -line.price;
     if (line.price <= 0) continue;
     items.push({
-      name: line.name.replace(/\s+/g, " ").trim().slice(0, 60) || "Tanpa nama",
+      name: firstLetters(line.name.replace(/\s+/g, " ").trim(), 60) || "Tanpa nama",
       qty: Number.isSafeInteger(line.qty) ? Math.min(99, Math.max(1, line.qty as number)) : 1,
       price: line.price,
     });

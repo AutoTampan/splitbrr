@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { Footer, Header, NextStep } from "@/components/ui";
 import { updateBill, useBill } from "@/lib/bill-store";
 import { bounce } from "@/lib/bounce";
-import { number } from "@/lib/format";
+import { initials, number } from "@/lib/format";
 
 function toggle(itemId: string, personId: string) {
   updateBill((bill) => ({
@@ -74,7 +74,7 @@ export default function WhoAtePage() {
                         </>
                       ) : (
                         <span className="flex size-11 items-center justify-center rounded-full border-2 border-dashed border-[#8E95B8] text-sm font-bold text-muted">
-                          {person.name.slice(0, 2)}
+                          {initials(person.name)}
                         </span>
                       )}
                     </button>

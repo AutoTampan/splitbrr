@@ -144,24 +144,29 @@ Every push runs all of these [on GitHub](https://github.com/AutoTampan/splitbrr/
 
 | | |
 | --- | --- |
-| Math and input | Thousands of random bills add up to the Rupiah, and broken input is refused |
+| Math and input | Thousands of odd bills add up to the Rupiah and treat everyone the same way, and broken input is refused |
 | [Database](supabase/database.test.ts) | The real migrations in a real Postgres: strangers can't list or change bills, links expire, scan limits hold |
 | [Journeys](e2e/journey.spec.ts) | Typing in, splitting and [sharing](e2e/share.spec.ts) a bill on a phone-sized screen, with the back button, reloads and both themes |
+| [Odd inputs](e2e/odd.spec.ts) | Emoji names, 15 friends, a 100% discount, changing your mind halfway |
+| [Bad connection](e2e/connection.spec.ts) | Losing the internet, or never getting an answer, while scanning, splitting and sharing. The bill stays safe |
+| Crowds | 200 friends [opening one link](e2e/crowd.spec.ts) at once, and hundreds of people [saving and scanning](supabase/crowd.test.ts) at once on a throwaway Postgres |
 | [Scanning](e2e/scan.spec.ts) | Good, incomplete, broken, slow and busy answers from the AI, and the daily limit |
 | [Accessibility](e2e/accessibility.spec.ts) | WCAG 2.2 AA checks on every screen in both themes, thumb-sized buttons, keyboard use |
 | [Looks](e2e/visual.spec.ts) | Every screen compared with a [saved screenshot](e2e/screenshots) |
 | [Speed](e2e/speed.spec.ts) | Lighthouse on a mid-range phone with slow 4G. The score has to stay at 85 or higher |
 
-The browser tests never touch the live database or the AI's daily quota. [Stand-ins](e2e/stand-ins) play Supabase and Gemini, and the Supabase one runs the project's own SQL.
+Most browser tests run twice: on Chrome's engine, and on Safari's at iPhone size. They never touch the live database or the AI's daily quota. [Stand-ins](e2e/stand-ins) play Supabase and Gemini, and the Supabase one runs the project's own SQL.
 
 ```bash
 npm test                          # math, input and database
-npx playwright install chromium   # once
+npx playwright install chromium webkit   # once
 npm run test:browser              # everything else
 npm run test:screenshots          # after changing the design on purpose
 npm run lint
 npm run typecheck
 ```
+
+The crowd test on the database only runs when `TEST_DATABASE_URL` points at a Postgres where it may create a database, which it removes again. Use a throwaway one, not the live one.
 
 ## What's next
 

@@ -12,17 +12,20 @@ import {
   test,
 } from "./app";
 
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+// Safari has no permission to ask for: it lets a page copy right after a tap.
+const permissions = ({ browserName }: { browserName: string }) =>
+  browserName === "chromium" ? ["clipboard-read", "clipboard-write"] : [];
+test.use({ permissions: async ({ browserName }, provide) => provide(permissions({ browserName })) });
 
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
-test("shares a bill that a friend can open, check and pay", async ({ page, browser, context }) => {
+test("shares a bill that a friend can open, check and pay", async ({ page, browser, context, browserName }) => {
   const link = await shareSample(page);
   await page.getByRole("button", { name: "Salin link" }).click();
   await expect.poll(() => copied(page)).toBe(link);
 
   // A friend has another phone, with nothing saved on it.
-  const friend = await (await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] })).newPage();
+  const friend = await (await browser.newContext({ permissions: permissions({ browserName }) })).newPage();
   await friend.goto(link);
   await expect(friend).toHaveTitle("Patungan sama Raka");
   await expect(friend.getByRole("button", { name: "Raka" })).toHaveCount(0);
@@ -52,6 +55,18 @@ test("shares a bill that a friend can open, check and pay", async ({ page, brows
   await friend.getByRole("button", { name: "Sari" }).click();
   await expect(friend.getByRole("button", { name: "Salin nomor BNI" })).toBeVisible();
   await friend.context().close();
+});
+
+test("refuses requests that come from another website", async ({ request, baseURL }) => {
+  for (const path of ["/api/bill", "/api/scan"]) {
+    for (const origin of ["https://example.com", "null"]) {
+      expect((await request.post(baseURL + path, { headers: { origin }, data: {} })).status()).toBe(403);
+    }
+    expect((await request.post(baseURL + path, { data: {} })).status()).toBe(403);
+  }
+  // From the app itself, but not a bill.
+  const own = { headers: { origin: baseURL! }, data: { shared: { bill: "forged" } } };
+  expect((await request.post(`${baseURL}/api/bill`, own)).status()).toBe(400);
 });
 
 test("asks for complete payment details first", async ({ page }) => {

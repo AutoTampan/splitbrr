@@ -57,11 +57,12 @@ test("refuses a file that isn't a photo", async ({ page }) => {
   await expect(read(page)).toBeDisabled();
 });
 
-test("stops after 10 scans a day and offers typing instead", async ({ page, browser }) => {
+test("stops after 10 scans a day and offers typing instead", async ({ page, browser, browserName }) => {
+  test.skip(browserName === "webkit", "Safari only keeps the cookie that counts scans on https, and tests run on http");
   await page.goto("/foto");
   await pickPhoto(page, await receiptPhoto(browser, "notAReceipt"));
   for (let scan = 1; scan <= 11; scan++) {
-    const answered = page.waitForResponse((response) => response.request().method() === "POST");
+    const answered = page.waitForResponse("**/api/scan");
     await read(page).click();
     await answered;
     await expect(footer(page)).toContainText(scan <= 10 ? "nggak kebaca" : "Jatah foto hari ini udah habis");

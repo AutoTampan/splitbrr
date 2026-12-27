@@ -46,7 +46,7 @@ export function isPayable({ bank, account, ewallet, phone, holder }: Payment) {
 
 /**
  * Checks a bill that crossed the network, and returns only the fields it knows.
- * Anyone can post to a Server Function, so both saving and showing a bill go through here.
+ * Anyone can post to the server, so both saving and showing a bill go through here.
  */
 export function parseSharedBill(value: unknown): SharedBill | null {
   if (!isRecord(value) || !isRecord(value.bill) || !isRecord(value.payment)) return null;

@@ -131,15 +131,55 @@ describe("any bill", () => {
     seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
     return seed / 2_147_483_648;
   };
+  // From a sweet of Rp1 to a wedding, with plenty of prices that divide badly.
+  const largest = [9, 101, 9_999, 300_000, 99_999_999];
 
-  it("always adds up, and friends never pay more than their exact share", () => {
-    for (let seed = 1; seed <= 2_000; seed++) {
+  it("treats everyone the same way", () => {
+    for (let seed = 1; seed <= 3_000; seed++) {
       const r = random(seed);
       const int = (max: number) => Math.floor(r() * (max + 1));
-      const people = Array.from({ length: 1 + int(8) }, (_, i) => ({ id: `p${i}`, name: `p${i}`, snack: i }));
+      const max = largest[seed % largest.length];
+      const people = Array.from({ length: 3 + int(12) }, (_, i) => ({ id: `p${i}`, name: `p${i}`, snack: i }));
+      const [payer, twin, other, ...rest] = people;
+      const items = Array.from({ length: 1 + int(14) }, (_, i) => {
+        const eaters = [payer, twin, ...rest].filter(() => r() < 0.4).map((p) => p.id);
+        return { id: `i${i}`, name: `i${i}`, qty: 1, price: 1 + int(max), eaters: eaters.length ? eaters : [twin.id] };
+      });
+      // `other` eats exactly what `twin` eats.
+      for (const item of items) if (item.eaters.includes(twin.id)) item.eaters.push(other.id);
+      const subtotal = items.reduce((sum, i) => sum + i.price, 0);
+      const discount = r() < 0.1 ? subtotal : int(subtotal);
+      const extras = { discount, service: int(max), tax: int(max), rounding: int(99) };
+      const b = bill({ people, payerId: payer.id, items, ...extras });
+      const before = totals(b);
+
+      expect(before[twin.id], `same food, same amount, seed ${seed}`).toBe(before[other.id]);
+
+      const shuffled = totals({ ...b, people: people.toReversed(), items: items.toReversed() });
+      expect(shuffled, `order doesn't matter, seed ${seed}`).toEqual(before);
+
+      const otherPayer = totals({ ...b, payerId: twin.id });
+      for (const { id } of [other, ...rest]) {
+        expect(otherPayer[id], `who paid doesn't matter to the rest, seed ${seed}`).toBe(before[id]);
+      }
+
+      const extra = { id: "extra", name: "extra", qty: 1, price: 1 + int(max), eaters: [twin.id] };
+      const hungrier = totals({ ...b, items: [...items, extra] });
+      expect(hungrier[twin.id], `eating more never costs less, seed ${seed}`).toBeGreaterThanOrEqual(
+        hungrier[other.id],
+      );
+    }
+  });
+
+  it("always adds up, and friends never pay more than their exact share", () => {
+    for (let seed = 1; seed <= 5_000; seed++) {
+      const r = random(seed);
+      const int = (max: number) => Math.floor(r() * (max + 1));
+      const max = largest[seed % largest.length];
+      const people = Array.from({ length: 1 + int(14) }, (_, i) => ({ id: `p${i}`, name: `p${i}`, snack: i }));
       const items = Array.from({ length: 1 + int(9) }, (_, i) => {
         const eaters = people.filter(() => r() < 0.5).map((p) => p.id);
-        return { id: `i${i}`, name: `i${i}`, qty: 1, price: 1 + int(300_000), eaters: eaters.length ? eaters : ["p0"] };
+        return { id: `i${i}`, name: `i${i}`, qty: 1, price: 1 + int(max), eaters: eaters.length ? eaters : ["p0"] };
       });
       const subtotal = items.reduce((sum, i) => sum + i.price, 0);
       const b = bill({
