@@ -1,81 +1,149 @@
+<p align="center">
+  <a href="https://splitbrr.vercel.app"><img src="docs/banner.png" alt="Splitbrr: split the bill before everyone leaves. Scan the receipt, tap who ate what, send one WhatsApp link." width="100%"></a>
+</p>
+
+<p align="center">
+  <b><a href="https://splitbrr.vercel.app">Open the app</a></b>, best on a phone. Tap <i>Coba pakai bill contoh</i> to start with a sample bill.
+</p>
+
 # Splitbrr
 
-Short for "split bersama". Splitbrr turns a restaurant receipt into a WhatsApp link where every friend sees what they owe, and exactly why.
+Splitbrr, short for _split bersama_ ("split together"), is a phone-first web app for friends who eat out in Indonesia. One person pays, scans the receipt and taps who ate what. Everyone else opens a WhatsApp link that shows what they owe, where to send it, and exactly why it is that amount. Friends don't need an account.
 
-## Run it
+The app is in casual Indonesian. _Kok segini?_, the button behind every total, means "why this much?".
+
+<table>
+  <tr>
+    <td width="320"><img src="docs/demo.gif" alt="From the opening animation to a friend's page: scanning a receipt, adding four friends, tapping who ate what, and sharing the result" width="300"></td>
+    <td>
+      <h3>What it does</h3>
+      <ul>
+        <li><b>Reads the receipt</b> from a photo, or lets you type it in.</li>
+        <li><b>Won't continue until the numbers match</b> the total on the receipt.</li>
+        <li><b>Splits per item.</b> Shared dishes are divided among the people who had them, and discount, service and tax follow what each person ordered.</li>
+        <li><b>Explains every amount</b>, line by line.</li>
+        <li><b>Shares one link</b> with the payer's bank or e-wallet details, ready to copy. Links delete themselves after 30 days.</li>
+        <li><b>Light and dark themes</b>, and no motion for people who turn it off.</li>
+      </ul>
+      <sub>The restaurant, people and account numbers are made up. The wait for the receipt to be read is shortened: it took 5 to 10 seconds in testing.</sub>
+    </td>
+  </tr>
+</table>
+
+## Screens
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/foto-dark.png">
+        <img src="docs/foto-light.png" alt="Scan the receipt" width="240">
+      </picture>
+      <br><b>1. Scan the receipt</b>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/cek-dark.png">
+        <img src="docs/cek-light.png" alt="Check it against the total" width="240">
+      </picture>
+      <br><b>2. Check it against the total</b>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/makan-dark.png">
+        <img src="docs/makan-light.png" alt="Tap who ate what" width="240">
+      </picture>
+      <br><b>3. Tap who ate what</b>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/hasil-dark.png">
+        <img src="docs/hasil-light.png" alt="See the split" width="240">
+      </picture>
+      <br><b>4. See the split</b>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/bagikan-dark.png">
+        <img src="docs/bagikan-light.png" alt="Send one link" width="240">
+      </picture>
+      <br><b>5. Send one link</b>
+    </td>
+    <td align="center" width="33%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/teman-dark.png">
+        <img src="docs/teman-light.png" alt="What a friend sees" width="240">
+      </picture>
+      <br><b>What a friend sees</b>
+    </td>
+  </tr>
+</table>
+
+## How it's built
+
+| | |
+| --- | --- |
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Database | Supabase (Postgres), reached only through a few SQL functions |
+| Receipt reading | Gemini Flash-Lite with structured output |
+| Tests and hosting | Vitest, Vercel |
+
+```mermaid
+flowchart LR
+  payer([Payer's phone]) -- "shrunk photo" --> server[Next.js server]
+  server -- "within today's limit?" --> db[(Postgres)]
+  server -- "photo" --> gemini[Gemini]
+  gemini -- "items and totals" --> server
+  server -- "draft bill to check" --> payer
+  payer -- "finished bill" --> server
+  server -- "save, get a link" --> db
+  friend([Friend's phone]) -- "opens the link" --> server
+```
+
+### The parts worth a look
+
+**The money always adds up.** 28.000 split three ways isn't a whole Rupiah. [`lib/split.ts`](lib/split.ts) works in exact fractions with `BigInt`, so no floating point decides who pays what. Friends' amounts round down and their discount rounds up, so nobody pays more than their exact share. The payer covers the few Rupiah left over, on a visible line called _Sisa pembulatan_. The [tests](lib/split.test.ts) check this on a worked example and on thousands of random bills.
+
+**The AI only writes a first draft.** [`lib/receipt.ts`](lib/receipt.ts) treats the model's answer as untrusted input: it is checked field by field, then goes to the same screen as a bill typed by hand. A missed item shows up as a gap from the receipt total, and the bill can't move on until the gap is gone.
+
+**Links without accounts.** The database tables aren't exposed at all. [Two SQL functions](supabase/migrations/20261227115454_shared_bills.sql) read or save one bill by its random id, so bills can't be listed. Editing a shared bill needs a secret that stays in the payer's browser, and the database keeps only its hash.
+
+**One API key, many users.** Scans are [counted in Postgres](supabase/migrations/20261227123952_scan_limits.sql) per browser, per network and for the whole app, so one person can't use up the day's quota. Only hashes are stored, never an IP address.
+
+**Movement that follows the back gesture.** React's view transitions skip the browser's back button, which is how most people go back on Android. [`components/page-motion.tsx`](components/page-motion.tsx) works out the direction from the order of the steps instead, so every way of moving between screens slides the right way.
+
+## Privacy
+
+- Splitbrr doesn't store receipt photos. They are redrawn in the browser first, which drops the location a phone saves in them, and then sent to Google Gemini. On Gemini's free tier Google may use them to improve its products, and the app says so before anything is sent.
+- Anyone with a bill's link can see its names, items and payment details.
+- A bill that hasn't been shared stays in the browser.
+
+## Run it yourself
 
 You need Node.js 22 or newer.
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # calculator tests
+```
+
+Typing in a bill and splitting it works straight away. For links and scanning:
+
+1. Create a Supabase project and run the files in [`supabase/migrations`](supabase/migrations) in order.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key.
+3. Add a Gemini API key from Google AI Studio to scan receipts.
+
+```bash
+npm test           # split, receipt and shared-bill tests
 npm run lint
 npm run typecheck
 ```
 
-What works: typing in a bill, adding friends, tapping who had what, and the result with a "Kok segini?" breakdown per person. The bill is kept in the browser (`localStorage`).
+## What's next
 
+- Let friends claim their own items from the link
+- Keep track of who has paid back
 
-## Sharing a bill
-
-`/bagikan` saves the bill and gives back a link, `/b/<id>`, that friends open without logging in. It needs a Supabase
-project: run the SQL in `supabase/migrations` there, then copy `.env.example` to `.env.local` and fill it in. Everything
-else works without it.
-
-- Anyone with the link can see the names, the items and the payment details. Bills can't be listed.
-- The browser that made the link keeps a secret, so sharing again after an edit updates the same link.
-- A link is deleted 30 days after its last update.
-
-## Scanning a receipt
-
-`/foto` shrinks the photo in the browser, and the server asks Gemini to read it. The result is only a first draft of the
-bill: it goes to the same check screen as a bill typed by hand, which won't continue until it matches the receipt total.
-It needs `GEMINI_API_KEY` and the database from the section above.
-
-- Splitbrr doesn't store the photo. On Gemini's free tier, Google may use it to improve its products, and the screen
-  says so before anything is sent.
-- Limits per day: 10 scans per browser, 60 per network and 200 for the whole app. They are set in the `take_scan`
-  migration.
-
-## How the split works
-
-The rules are in `lib/split.ts`, with tests in `lib/split.test.ts`.
-
-- An item is divided equally among the people who shared it.
-- Discount, service and tax follow each person's part of the subtotal.
-- What a person owes is rounded down to a whole Rupiah and their discount is rounded up, so friends never pay more than their exact share.
-- The payer covers what is left over, shown as "Sisa pembulatan". The shares always add up to the total.
-
-## Mockups
-
-Open `mockups/index.html` in a browser and follow the main buttons. Tap the cookie to replay the intro. The sun or moon button switches between the light and dark theme on every screen. Your choice is remembered, and until you pick one the screens follow your device. Other controls are not wired up.
-
-| Screen | File |
-| --- | --- |
-| Start, with the animated intro | `mockups/index.html` |
-| Check items | `mockups/cek-item.html` |
-| Add friends | `mockups/tambah-teman.html` |
-| Who had what | `mockups/siapa-makan.html` |
-| Result | `mockups/hasil.html` |
-| Share | `mockups/bagikan.html` |
-| Friend's page | `mockups/halaman-teman.html` |
-| Logo sheet | `mockups/logo.html` |
-
-Pictures of each screen, in both themes, are in `mockups/screens`, and the logo as SVG is in `logo`.
-
-## Sample bill
-
-The names, restaurant and account numbers are made up. The figures are the same on every screen, and match what the calculator gives.
-
-| | Rp |
-| --- | ---: |
-| Subtotal | 264.000 |
-| Discount 10% | −26.400 |
-| Service 5% | 11.880 |
-| Tax (PB1) 10% | 24.948 |
-| **Total** | **274.428** |
-
-Raka 63.240, Sari 50.241, Bimo 96.153, Nadia 64.794.
-
-The payer's leftover is Rp6 here. This bill is also the calculator's reference test.
+The design started as clickable [mockups](mockups), which open in any browser. The [logo](logo) is there as SVG.
