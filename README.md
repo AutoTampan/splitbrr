@@ -2,9 +2,32 @@
 
 Short for "split bersama". Splitbrr turns a restaurant receipt into a WhatsApp link where every friend sees what they owe, and exactly why.
 
-This repository holds the design mockups. There is no app code yet.
+## Run it
 
-## See the screens
+You need Node.js 22 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # calculator tests
+npm run lint
+npm run typecheck
+```
+
+What works: typing in a bill, adding friends, tapping who had what, and the result with a "Kok segini?" breakdown per person. The bill is kept in the browser (`localStorage`).
+
+Not built yet: the shareable bill page and scanning a receipt from a photo.
+
+## How the split works
+
+The rules are in `lib/split.ts`, with tests in `lib/split.test.ts`.
+
+- An item is divided equally among the people who shared it.
+- Discount, service and tax follow each person's part of the subtotal.
+- What a person owes is rounded down to a whole Rupiah and their discount is rounded up, so friends never pay more than their exact share.
+- The payer covers what is left over, shown as "Sisa pembulatan". The shares always add up to the total.
+
+## Mockups
 
 Open `mockups/index.html` in a browser and follow the main buttons. Tap the cookie to replay the intro. The sun or moon button switches between the light and dark theme on every screen. Your choice is remembered, and until you pick one the screens follow your device. Other controls are not wired up.
 
@@ -23,7 +46,7 @@ Pictures of each screen, in both themes, are in `mockups/screens`, and the logo 
 
 ## Sample bill
 
-The names, restaurant and account numbers are made up. The figures are the same on every screen, so they can serve as a first test for the calculator.
+The names, restaurant and account numbers are made up. The figures are the same on every screen, and match what the calculator gives.
 
 | | Rp |
 | --- | ---: |
@@ -35,4 +58,4 @@ The names, restaurant and account numbers are made up. The figures are the same 
 
 Raka 63.240, Sari 50.241, Bimo 96.153, Nadia 64.794.
 
-Proposed rounding rule: friends' shares round in their favour, and the payer covers the leftover (Rp6 here).
+The payer's leftover is Rp6 here. This bill is also the calculator's reference test.

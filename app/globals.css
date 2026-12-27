@@ -1,0 +1,226 @@
+@import "tailwindcss";
+
+:root {
+  --ground: #ffffff;
+  --card: #eef1ff;
+  --ink: #131a3f;
+  --muted: #4a5176;
+  --line: #dce0f2;
+  --link: #1c35b8;
+  --button: #1c35b8;
+  --field: #1c35b8;
+  --head: #ffd426;
+  --title: #131a3f;
+  --shade: #13268a;
+  --danger: #c0153f;
+  --awning-light: #ffffff;
+  --awning-blue: #1c35b8;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ground: #0f1433;
+  --card: #1d2558;
+  --ink: #f4f5ff;
+  --muted: #b4bbe0;
+  --line: #313a78;
+  --link: #a9b8ff;
+  --button: #3d5af1;
+  --field: #17226b;
+  --head: #1d2558;
+  --title: #ffd426;
+  --shade: #0c1445;
+  --danger: #ff9db3;
+  --awning-light: #d5dbf7;
+  --awning-blue: #3d5af1;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-link: var(--link);
+  --color-button: var(--button);
+  --color-field: var(--field);
+  --color-head: var(--head);
+  --color-title: var(--title);
+  --color-shade: var(--shade);
+  --color-danger: var(--danger);
+  --color-awning-light: var(--awning-light);
+  --color-awning-blue: var(--awning-blue);
+  /* The same in both themes. */
+  --color-sun: #ffd426;
+  --color-night: #131a3f;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-lilita), system-ui, sans-serif;
+}
+
+html {
+  /* Keeps a focused field clear of the sticky footer. */
+  scroll-padding-bottom: 150px;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+.on-field :focus-visible {
+  outline-color: #ffd426;
+}
+
+.icon-sun,
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
+/* Intro: cookie and title arrive, "brr" shakes, the cookie splits, the buttons slide up. */
+.cookie-half {
+  transform-box: view-box;
+  transform-origin: 195px 165px;
+}
+.cookie-left {
+  transform: translate(-17px, 0) rotate(-7deg);
+}
+.cookie-right {
+  transform: translate(17px, 5px) rotate(7deg);
+}
+.cookie-whole {
+  opacity: 0;
+}
+.cookie-crumb {
+  transform-box: fill-box;
+}
+.intro-letter {
+  display: inline-block;
+}
+
+.intro-play {
+  .intro-cookie {
+    animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .intro-title {
+    animation: title 0.45s 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+  }
+  .intro-letter:nth-child(1) {
+    animation: quake 0.13s 1.05s linear 9 backwards;
+  }
+  .intro-letter:nth-child(2) {
+    animation: quake 0.11s 1.05s linear 11 backwards;
+  }
+  .intro-letter:nth-child(3) {
+    animation: quake 0.15s 1.05s linear 8 backwards;
+  }
+  .intro-ring {
+    animation: ring 0.2s 1.05s linear 6 backwards;
+  }
+  .cookie-rumble {
+    animation: rumble 0.1s 1.55s linear 7;
+  }
+  .cookie-whole {
+    animation: whole 2.25s linear backwards;
+  }
+  .cookie-half {
+    animation: split 0.45s 2.25s cubic-bezier(0.2, 1.7, 0.5, 1) backwards;
+  }
+  .cookie-crumb {
+    animation: crumb 0.5s 2.25s cubic-bezier(0.2, 0.8, 0.4, 1) backwards;
+  }
+  .intro-stage {
+    animation: stage 0.6s 2.75s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+  }
+  .intro-panel {
+    animation: panel 0.6s 2.75s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3) rotate(-40deg);
+    opacity: 0;
+  }
+}
+@keyframes title {
+  from {
+    transform: translateY(24px) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes stage {
+  from {
+    transform: translateY(130px);
+  }
+}
+@keyframes panel {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes quake {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: translate(-3px, -4px) rotate(-11deg);
+  }
+  50% {
+    transform: translate(3px, 2px) rotate(9deg);
+  }
+  75% {
+    transform: translate(-2px, 4px) rotate(-7deg);
+  }
+}
+@keyframes ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+@keyframes rumble {
+  25% {
+    transform: translate(-4px, 2px);
+  }
+  75% {
+    transform: translate(4px, -2px);
+  }
+}
+@keyframes whole {
+  0%,
+  99.9% {
+    opacity: 1;
+  }
+}
+@keyframes split {
+  from {
+    transform: none;
+  }
+}
+@keyframes crumb {
+  from {
+    transform: translate(var(--x), var(--y)) scale(0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-play * {
+    animation: none !important;
+  }
+}
