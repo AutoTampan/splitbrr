@@ -1,5 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { initials, percentOf, typedPercent } from "./format";
+import { initials, number, percent, percentOf, rate, rupiah, typedPercent } from "./format";
+
+it("writes amounts the Indonesian way", () => {
+  expect(number(1_234_567)).toBe("1.234.567");
+  expect(number(-500)).toBe("−500");
+  expect(number(0)).toBe("0");
+  expect(rupiah(96_000)).toBe("Rp96.000");
+  expect(rupiah(-96_000)).toBe("−Rp96.000");
+  expect(percent(23.611)).toBe("23,6%");
+  expect(percent(25)).toBe("25,0%");
+});
+
+it.each([
+  [26_400, 264_000, "10%"],
+  [7_500, 100_000, "7,5%"],
+  // Rounded by the restaurant, so a Rupiah off.
+  [1_001, 10_000, "10%"],
+  [999, 10_000, "10%"],
+  [1_002, 10_000, null],
+  [998, 10_000, null],
+  [10_000, 10_000, "100%"],
+  [1, 10_000, null],
+  [0, 10_000, null],
+  [-1_000, 10_000, null],
+  [1_000, 0, null],
+])("recognises %i of %i as %s", (amount, base, shown) => {
+  expect(rate(amount, base)).toBe(shown);
+});
 
 describe("typing a percentage", () => {
   it.each([
@@ -8,6 +35,7 @@ describe("typing a percentage", () => {
     ["12.5", "12,5"],
     ["12,", "12,"],
     ["010", "10"],
+    ["0010", "10"],
     ["0,5", "0,5"],
     ["100", "100"],
   ])("accepts %j as %j", (typed, kept) => {

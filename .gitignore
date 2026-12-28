@@ -16,6 +16,7 @@
 /playwright-report/
 /.stryker-tmp/
 /reports/
+/live/results/
 
 # next.js
 /.next/

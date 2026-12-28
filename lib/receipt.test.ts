@@ -57,6 +57,23 @@ describe("parseReceipt", () => {
     expect(parseReceipt({ ...answer, items })?.items[0].name).toBe("x".repeat(59));
   });
 
+  it("reads at most 100 items", () => {
+    const items = Array.from({ length: 150 }, () => answer.items[0]);
+    expect(parseReceipt({ ...answer, items })?.items).toHaveLength(100);
+  });
+
+  it("ignores amounts no dinner could cost, and lines without a name", () => {
+    const items = [
+      { name: "Lobster", qty: 1, price: 9_999_999_999 },
+      { name: "Kapal", qty: 1, price: 10_000_000_000 },
+      { qty: 1, price: 10_000 },
+      "Nasi putih",
+    ];
+    const receipt = parseReceipt({ ...answer, items, tax: 10_000_000_000, total: 1e15, rounding: "300" });
+    expect(receipt).toMatchObject({ items: [{ name: "Lobster" }], tax: 0, receiptTotal: null, rounding: 0 });
+    expect(receipt?.items).toHaveLength(1);
+  });
+
   it("leaves the total empty when it could not be read", () => {
     expect(parseReceipt({ ...answer, total: null })?.receiptTotal).toBeNull();
     expect(parseReceipt({ ...answer, total: 0 })?.receiptTotal).toBeNull();

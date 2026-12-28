@@ -8,8 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:tests": "stryker run",
     "test:browser": "next build && playwright test",
     "test:screenshots": "next build && playwright test visual --project app --update-snapshots",
+    "test:live": "playwright test --config live/playwright.config.ts check",
+    "test:scans": "playwright test --config live/playwright.config.ts scans",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

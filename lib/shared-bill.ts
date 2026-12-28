@@ -3,6 +3,7 @@ import { type Bill, BillError, type Item, type Person, billTotals, splitBill } f
 export type Payment = { bank: string; account: string; ewallet: string; phone: string; holder: string };
 export type SharedBill = { bill: Bill; payment: Payment };
 
+// Stryker disable next-line all: only a starting point
 export const emptyPayment: Payment = { bank: "", account: "", ewallet: "", phone: "", holder: "" };
 
 const LIMITS = { people: 30, items: 100, text: 60 };

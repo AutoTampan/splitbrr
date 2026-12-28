@@ -90,6 +90,32 @@ describe("rounding", () => {
     expect(prices).toEqual([9_333, 9_333, 9_333]);
   });
 
+  it("lets the extras take the rounding, so a shared item costs everyone the same", () => {
+    const items = ["x", "y", "z"].map((id) => ({ ...bill().items[0], id }));
+    const { shares } = splitBill(bill({ items, service: 1 }));
+    expect(shares[1]).toMatchObject({ service: 1, total: 10_000 });
+    expect(shares[1].lines.map((l) => l.amount)).toEqual([3_333, 3_333, 3_333]);
+  });
+
+  it("never shows a Rupiah of tax or discount that isn't on the bill", () => {
+    const half = { name: "x", qty: 1, price: 5_001, eaters: ["b", "c"] };
+    const items = [
+      { ...half, id: "x" },
+      { ...half, id: "y" },
+    ];
+    const { shares } = splitBill(bill({ items }));
+    expect(shares[1]).toMatchObject({ discount: 0, service: 0, tax: 0, rounding: 0, total: 5_001 });
+    expect(shares[1].lines.map((l) => l.amount)).toEqual([2_501, 2_500]);
+  });
+
+  it("rounds up the parts that are closest to the next Rupiah", () => {
+    // Everyone's third: service 0,33, tax 0,67, rounding 0,67 and food 3.333,33. That is 3.335 with two rounded up.
+    const { shares } = splitBill(bill({ service: 1, tax: 2, rounding: 2 }));
+    expect(shares[1]).toMatchObject({ service: 0, tax: 1, rounding: 1, total: 3_335 });
+    const { shares: turned } = splitBill(bill({ service: 2, tax: 2, rounding: 1 }));
+    expect(turned[1]).toMatchObject({ service: 1, tax: 1, rounding: 0, total: 3_335 });
+  });
+
   it("never makes anyone negative when the discount covers everything", () => {
     expect(totals(bill({ discount: 10_000 }))).toEqual({ a: 0, b: 0, c: 0 });
   });
@@ -105,6 +131,7 @@ describe("bills it refuses", () => {
     ["unclaimed-item", { items: [{ ...item, eaters: ["someone-removed"] }] }],
     ["bad-amount", { items: [{ ...item, price: 0.5 }] }],
     ["bad-amount", { items: [{ ...item, price: -1 }] }],
+    ["bad-amount", { items: [{ ...item, price: 0 }] }],
     ["bad-amount", { tax: Number.NaN }],
     ["bad-amount", { rounding: -10_001 }],
     ["discount-too-big", { discount: 10_001 }],

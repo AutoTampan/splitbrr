@@ -1,0 +1,47 @@
+name: Live app
+
+on:
+  schedule:
+    - cron: "17 23 * * *" # 06:17 in Jakarta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: live
+
+jobs:
+  check:
+    name: Daily check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      # Three tries, so a short hiccup doesn't wake anyone up.
+      - id: check
+        run: npm run test:live -- --retries 2
+      - name: Open an issue, or close it once the app works again
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The live app failed its daily check
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          if [ "${{ steps.check.outcome }}" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "It works again: $RUN"
+          elif [ -n "$open" ]; then
+            gh issue comment "$open" --body "Still failing: $RUN"
+          else
+            gh issue create --title "$TITLE" --assignee "$GITHUB_REPOSITORY_OWNER" \
+              --body "@$GITHUB_REPOSITORY_OWNER what went wrong is in $RUN"
+          fi

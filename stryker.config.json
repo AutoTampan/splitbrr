@@ -3,6 +3,7 @@
   "testRunner": "vitest",
   "mutate": ["lib/split.ts", "lib/format.ts", "lib/receipt.ts", "lib/shared-bill.ts"],
   "ignorePatterns": [".next", "docs", "mockups", "logo", "e2e/screenshots", "test-results"],
+  "thresholds": { "high": 95, "low": 90, "break": 90 },
   "reporters": ["clear-text", "progress"],
   "clearTextReporter": { "allowColor": false, "logTests": false },
   "tempDirName": ".stryker-tmp"
