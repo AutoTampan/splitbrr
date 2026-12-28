@@ -81,7 +81,7 @@ export default function CheckPage() {
           </div>
           <DiscountField bill={bill} subtotal={subtotal} />
           {extras.map(({ key, label, hint }) => (
-            <div key={key} className="flex items-center justify-between gap-3">
+            <div key={key} className="flex flex-wrap items-center justify-between gap-3">
               <label htmlFor={key}>
                 {label} {hint && <span className="text-muted">{hint}</span>}
               </label>
@@ -89,7 +89,7 @@ export default function CheckPage() {
                 id={key}
                 value={bill[key] || null}
                 onChange={(value) => updateBill((b) => ({ ...b, [key]: value ?? 0 }))}
-                className="h-11 w-32"
+                className="ml-auto h-11 w-32 fits:w-auto fits:min-w-32 max-w-full field-sizing-content"
               />
             </div>
           ))}
@@ -108,11 +108,11 @@ export default function CheckPage() {
               <span className="font-semibold">{number(bill.rounding)}</span>
             </div>
           )}
-          <div className="flex items-baseline justify-between pr-3.5 text-xl font-extrabold">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 pr-3.5 text-xl font-extrabold">
             <span>Total</span>
             <span>{rupiah(total)}</span>
           </div>
-          <div className="mt-1 flex items-center justify-between gap-3 rounded-2xl bg-card py-2.5 pl-3.5">
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card py-2.5 pl-3.5">
             <label htmlFor="receipt-total" className="font-semibold">
               Total di struk
             </label>
@@ -120,7 +120,7 @@ export default function CheckPage() {
               id="receipt-total"
               value={bill.receiptTotal}
               onChange={(receiptTotal) => updateBill((b) => ({ ...b, receiptTotal }))}
-              className="h-11 w-36"
+              className="ml-auto h-11 w-36 fits:w-auto fits:min-w-36 max-w-full field-sizing-content"
             />
           </div>
         </div>

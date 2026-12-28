@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "mutate": ["lib/split.ts", "lib/format.ts", "lib/receipt.ts", "lib/shared-bill.ts"],
+  "ignorePatterns": [".next", "docs", "mockups", "logo", "e2e/screenshots", "test-results"],
+  "reporters": ["clear-text", "progress"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "tempDirName": ".stryker-tmp"
+}

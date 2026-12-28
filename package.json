@@ -21,6 +21,8 @@
     "@axe-core/playwright": "4.14.1",
     "@electric-sql/pglite": "0.6.4",
     "@playwright/test": "1.63.0",
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/pg": "8.23.1",

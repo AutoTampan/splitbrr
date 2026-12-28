@@ -51,12 +51,16 @@ export function FriendBill({ bill, payment }: SharedBill) {
           </div>
           <div aria-live="polite">
             {me && share && (
-              <div key={me.id} className="rise mt-5 flex items-end justify-between gap-3">
+              <div key={me.id} className="rise mt-5 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
                 <div className="min-w-0">
                   <p className="text-[15px]">
                     {me.name} bayar ke {payer.name}
                   </p>
-                  <p className="text-[44px] font-extrabold leading-tight tracking-tight">{rupiah(share.total)}</p>
+                  <p
+                    className={`font-extrabold leading-tight tracking-tight [-webkit-text-size-adjust:none] ${share.total < 10_000_000 ? "text-[44px]" : "text-[32px]"}`}
+                  >
+                    {rupiah(share.total)}
+                  </p>
                 </div>
                 {share.total > 0 && (
                   <CopyButton

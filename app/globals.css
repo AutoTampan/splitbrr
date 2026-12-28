@@ -42,6 +42,13 @@
   color-scheme: dark;
 }
 
+/* Fields that grow with what is typed. Safari learned this late, so older iPhones keep a fixed width. */
+@custom-variant fits {
+  @supports (field-sizing: content) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-ground: var(--ground);
   --color-card: var(--card);

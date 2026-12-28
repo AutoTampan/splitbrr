@@ -49,7 +49,7 @@ export default function StartPage() {
       <Awning sunny />
       <ThemeToggle className="absolute right-3 top-10 z-10" />
       <div className="intro-stage pt-8">
-        <p className="intro-title flex items-center justify-center pl-6 font-display text-[78px] leading-[1.1]">
+        <p className="intro-title flex items-center justify-center pl-6 font-display text-[78px] [-webkit-text-size-adjust:none] leading-[1.1]">
           <span>
             Split
             <span className="text-sun">

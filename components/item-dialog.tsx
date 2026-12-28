@@ -102,7 +102,7 @@ export function ItemDialog({ item, onClose }: { item: Item | null; onClose: () =
             <label htmlFor="item-price" className="mb-1.5 block text-sm font-semibold">
               Harga total (Rp)
             </label>
-            <MoneyInput id="item-price" value={price} onChange={setPrice} className="h-[50px] w-full" />
+            <MoneyInput id="item-price" value={price} onChange={setPrice} className="h-[50px] w-full min-w-0" />
           </div>
         </div>
         <button type="submit" disabled={!valid} className={buttonStyles.blue}>

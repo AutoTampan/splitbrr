@@ -33,9 +33,9 @@ type FieldProps = {
   className?: string;
 };
 
-function Field({ id, label, value, onChange, numeric = false, className = "flex-1" }: FieldProps) {
+function Field({ id, label, value, onChange, numeric = false, className = "w-full" }: FieldProps) {
   return (
-    <div className={`min-w-0 ${className}`}>
+    <div className={`max-w-full ${className}`}>
       <label htmlFor={`pay-${id}`} className="mb-1.5 block text-sm font-semibold">
         {label}
       </label>
@@ -46,7 +46,7 @@ function Field({ id, label, value, onChange, numeric = false, className = "flex-
         inputMode={numeric ? "tel" : undefined}
         maxLength={numeric ? 30 : 40}
         autoComplete="off"
-        className="h-[50px] w-full rounded-xl border-2 border-muted bg-ground px-3 font-semibold"
+        className="h-[50px] w-full fits:w-auto fits:min-w-full max-w-full field-sizing-content rounded-xl border-2 border-muted bg-ground px-3 font-semibold"
       />
     </div>
   );
@@ -122,19 +122,39 @@ function ShareForm({ draft }: { draft: Draft }) {
     <>
       <Back />
       <main className="flex flex-col gap-3.5 p-5">
-        <div className="flex gap-2.5">
-          <Field id="bank" label="Bank" value={payment.bank} onChange={set("bank")} className="w-24 flex-none" />
-          <Field id="account" label="Nomor rekening" value={payment.account} onChange={set("account")} numeric />
+        <div className="flex flex-wrap gap-x-2.5 gap-y-3.5">
+          <Field
+            id="bank"
+            label="Bank"
+            value={payment.bank}
+            onChange={set("bank")}
+            className="w-24 fits:w-auto fits:min-w-24"
+          />
+          <Field
+            id="account"
+            label="Nomor rekening"
+            value={payment.account}
+            onChange={set("account")}
+            numeric
+            className="min-w-0 flex-1 fits:flex-auto"
+          />
         </div>
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap gap-x-2.5 gap-y-3.5">
           <Field
             id="ewallet"
             label="E-wallet"
             value={payment.ewallet}
             onChange={set("ewallet")}
-            className="w-24 flex-none"
+            className="w-24 fits:w-auto fits:min-w-24"
           />
-          <Field id="phone" label="Nomor HP" value={payment.phone} onChange={set("phone")} numeric />
+          <Field
+            id="phone"
+            label="Nomor HP"
+            value={payment.phone}
+            onChange={set("phone")}
+            numeric
+            className="min-w-0 flex-1 fits:flex-auto"
+          />
         </div>
         <Field id="holder" label="Atas nama" value={payment.holder} onChange={set("holder")} />
 

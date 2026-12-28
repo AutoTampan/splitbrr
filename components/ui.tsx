@@ -127,7 +127,7 @@ export function MoneyInput({ id, value, onChange, className = "" }: MoneyInputPr
       value={value === null ? "" : number(value)}
       onFocus={(event) => event.target.select()}
       onChange={(event) => type(event.target)}
-      className={`min-w-0 rounded-xl border-2 border-muted bg-ground px-3 text-right font-bold placeholder:text-muted ${className}`}
+      className={`rounded-xl border-2 border-muted bg-ground px-3 text-right font-bold placeholder:text-muted ${className}`}
     />
   );
 }
