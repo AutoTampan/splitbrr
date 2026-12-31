@@ -237,6 +237,31 @@ for (const [name, open] of [
 test.describe("with motion", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" } });
 
+  test("skips the intro on a tap, and replays it only from the cookie", async ({ page }) => {
+    const playing = page.locator(".intro-play");
+    const start = page.getByRole("button", { name: "Ketik sendiri" });
+    const cookie = page.locator(".intro-cookie");
+    await page.goto("/");
+    await expect(playing).toBeVisible();
+    // Next to the title, where there is nothing to tap.
+    await page.touchscreen.tap(20, 200);
+    await expect(playing).toHaveCount(0);
+    await expect(start).toBeInViewport({ ratio: 1 });
+
+    await page.touchscreen.tap(20, 200);
+    await expect(playing).toHaveCount(0);
+
+    // Not a second tap by someone in a hurry.
+    await page.waitForTimeout(700);
+    await cookie.dispatchEvent("click");
+    await expect(playing).toBeVisible();
+    await cookie.dispatchEvent("click");
+    await expect(playing).toHaveCount(0);
+    await cookie.dispatchEvent("click");
+    await expect(playing).toHaveCount(0);
+    await expect(start).toBeInViewport({ ratio: 1 });
+  });
+
   test("plays the intro once, and slides screens the right way", async ({ page }) => {
     const running = () => page.evaluate(() => document.getAnimations().length);
     const slide = () => page.evaluate(() => document.documentElement.dataset.slide);

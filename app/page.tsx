@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { SplitCookie } from "@/components/art";
 import { buttonStyles } from "@/components/button-styles";
 import { Icon } from "@/components/icons";
@@ -24,6 +24,7 @@ export default function StartPage() {
   const router = useRouter();
   const bill = useBill();
   const [playing, setPlaying] = useState(!introSeen);
+  const skippedAt = useRef(-Infinity);
   useEffect(() => {
     introSeen = true;
   }, []);
@@ -37,13 +38,20 @@ export default function StartPage() {
     // Clearing the draft brings back the choice between a photo and typing.
     if (window.confirm("Bill terakhir bakal kehapus. Mulai baru?")) updateBill(() => emptyBill);
   };
-  const replay = () => {
+  const skip = (event: MouseEvent) => {
+    if (!playing) return;
+    skippedAt.current = event.timeStamp;
     setPlaying(false);
-    requestAnimationFrame(() => setPlaying(true));
+  };
+  const replay = (event: MouseEvent) => {
+    // While the intro plays, a tap here skips it like a tap anywhere else. Eager double taps don't start it again.
+    if (playing || event.timeStamp - skippedAt.current < 600) return;
+    setPlaying(true);
   };
 
   return (
     <main
+      onClick={skip}
       className={`on-field relative flex flex-1 flex-col overflow-hidden bg-field text-white ${playing ? "intro-play" : ""}`}
     >
       <Awning sunny />
@@ -79,7 +87,7 @@ export default function StartPage() {
         <button
           type="button"
           onClick={replay}
-          aria-label="Putar ulang animasi"
+          aria-label={playing ? "Lewati animasi" : "Putar ulang animasi"}
           className="intro-cookie mx-auto block w-full min-w-44 max-w-[calc((100dvh-510px)*1.16)]"
         >
           <SplitCookie />
