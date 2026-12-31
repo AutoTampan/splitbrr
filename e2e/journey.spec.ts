@@ -243,23 +243,34 @@ test.describe("with motion", () => {
     const cookie = page.locator(".intro-cookie");
     await page.goto("/");
     await expect(playing).toBeVisible();
-    // Next to the title, where there is nothing to tap.
     await page.touchscreen.tap(20, 200);
     await expect(playing).toHaveCount(0);
     await expect(start).toBeInViewport({ ratio: 1 });
 
-    await page.touchscreen.tap(20, 200);
-    await expect(playing).toHaveCount(0);
-
-    // Not a second tap by someone in a hurry.
+    // Everywhere around the cookie, long enough after skipping.
     await page.waitForTimeout(700);
-    await cookie.dispatchEvent("click");
+    const box = (await cookie.boundingBox())!;
+    const middle = box.y + box.height / 2;
+    for (const [x, y] of [
+      [20, 60],
+      [8, middle],
+      [382, middle],
+      [box.x + 4, box.y + 4],
+    ]) {
+      await page.touchscreen.tap(x, y);
+      await page.waitForTimeout(50);
+      await expect(playing, `after a tap at ${x}, ${y}`).toHaveCount(0);
+    }
+
+    const tapCookie = () => page.touchscreen.tap(box.x + box.width * 0.35, middle);
+    await tapCookie();
     await expect(playing).toBeVisible();
-    await cookie.dispatchEvent("click");
+    await tapCookie();
     await expect(playing).toHaveCount(0);
-    await cookie.dispatchEvent("click");
+    // An eager double tap skips, and doesn't start it again.
+    await tapCookie();
+    await page.waitForTimeout(50);
     await expect(playing).toHaveCount(0);
-    await expect(start).toBeInViewport({ ratio: 1 });
   });
 
   test("plays the intro once, and slides screens the right way", async ({ page }) => {

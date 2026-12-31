@@ -88,7 +88,8 @@ export default function StartPage() {
           type="button"
           onClick={replay}
           aria-label={playing ? "Lewati animasi" : "Putar ulang animasi"}
-          className="intro-cookie mx-auto block w-full min-w-44 max-w-[calc((100dvh-510px)*1.16)]"
+          // The button is wider than its drawing. Only the drawing itself takes taps.
+          className="intro-cookie pointer-events-none mx-auto block w-full min-w-44 max-w-[calc((100dvh-510px)*1.16)] [&_svg_*]:pointer-events-auto"
         >
           <SplitCookie />
         </button>
