@@ -1,13 +1,22 @@
 import { type Browser, type Locator, type Page, expect, test as base } from "@playwright/test";
 import { type AnswerName, answers } from "./stand-ins/answers";
 
+/**
+ * Safari's engine logs this when someone leaves a page while Next.js is still preloading the next one.
+ * It can't be a real access problem, because the address is the app's own.
+ */
+const leftWhilePreloading =
+  /^Fetch API cannot load http:\s?\/+localhost:3111\/\S*[?&]_rsc=\S+ due to access control checks\.$/;
+
 /** Fails a test when the page logs an error, unless the test expects some. */
 export const test = base.extend<{ expectErrors: boolean; watchErrors: void }>({
   expectErrors: [false, { option: true }],
   watchErrors: [
     async ({ context, expectErrors }, run) => {
       const errors: string[] = [];
-      context.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+      context.on("console", (message) => {
+        if (message.type() === "error" && !leftWhilePreloading.test(message.text())) errors.push(message.text());
+      });
       context.on("weberror", (error) => errors.push(String(error.error())));
       await run();
       if (!expectErrors) expect(errors, "errors in the browser console").toEqual([]);
