@@ -64,7 +64,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium webkit
+      # Normally takes under a minute, but sometimes hangs for good.
+      - name: Install the browsers
+        run: |
+          for try in 1 2 3; do
+            timeout --kill-after 10 120 npx playwright install --with-deps --only-shell chromium webkit && exit
+            sudo pkill apt-get || true
+          done
+          exit 1
       - run: npm run test:browser
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
