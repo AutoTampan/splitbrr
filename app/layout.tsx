@@ -38,7 +38,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col overflow-x-clip">{children}</div>
         {/* Only Vercel serves the script this needs. */}
-        {process.env.VERCEL && <Visits />}
+        {process.env.VERCEL && (
+          <Suspense>
+            <Visits />
+          </Suspense>
+        )}
       </body>
     </html>
   );
