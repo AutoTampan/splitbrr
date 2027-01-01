@@ -249,24 +249,6 @@ body {
   }
 }
 
-/* The bar that runs over a receipt while it is being read. */
-@keyframes scan {
-  from {
-    top: 0;
-  }
-  to {
-    top: calc(100% - 4px);
-  }
-}
-.scan-bar {
-  animation: scan 1.4s ease-in-out infinite alternate;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scan-bar {
-    display: none;
-  }
-}
-
 /* Movement in the app. Short, and absent for people who ask their device to reduce motion. */
 @media (prefers-reduced-motion: no-preference) {
   /* The header stays still, so it is clear that only the step changed. See PageMotion. */
@@ -297,8 +279,25 @@ body {
   .rise {
     animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
   }
+  .toast {
+    animation: toast 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+  .reading {
+    .cookie-half {
+      animation: munch 0.45s ease-in-out infinite alternate;
+    }
+    .cookie-rumble {
+      animation: rumble 0.3s linear infinite;
+    }
+    .cookie-crumb {
+      animation: crumb 0.9s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+    }
+  }
   dialog[open] {
     animation: sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  dialog.reading[open] {
+    animation: pop-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
   dialog[open]::backdrop {
     animation: appear 0.2s ease-out;
@@ -321,6 +320,16 @@ body {
   from {
     translate: 0 12px;
     opacity: 0;
+  }
+}
+@keyframes toast {
+  from {
+    translate: 0 -150%;
+  }
+}
+@keyframes munch {
+  from {
+    transform: none;
   }
 }
 @keyframes sheet {

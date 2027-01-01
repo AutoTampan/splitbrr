@@ -1,5 +1,7 @@
 /** Drawings from the approved mockups. See mockups/logo.html for the logo sheet. */
 
+import { useId } from "react";
+
 const INK = "#131A3F";
 
 const snacks = [
@@ -178,16 +180,18 @@ const crumbs = [
 
 /** Rests in its split state. The class names are what the intro in globals.css animates. */
 export function SplitCookie() {
+  // Two screens can show one at the same time, while one of them is hidden.
+  const id = useId();
   return (
     <svg aria-hidden="true" viewBox="0 0 390 336" className="block w-full overflow-visible">
       <defs>
-        <clipPath id="cookie-left">
+        <clipPath id={`${id}left`}>
           <path d={`M0 -20 L196 -20 L${crack} L197 360 L0 360 Z`} />
         </clipPath>
-        <clipPath id="cookie-right">
+        <clipPath id={`${id}right`}>
           <path d={`M390 -20 L196 -20 L${crack} L197 360 L390 360 Z`} />
         </clipPath>
-        <clipPath id="cookie-edge">
+        <clipPath id={`${id}edge`}>
           <path d={edge} />
         </clipPath>
       </defs>
@@ -195,7 +199,7 @@ export function SplitCookie() {
       <g className="cookie-rumble">
         {(["left", "right"] as const).map((side) => (
           <g key={side} className={`cookie-half cookie-${side}`}>
-            <g clipPath={`url(#cookie-${side})`}>
+            <g clipPath={`url(#${id}${side})`}>
               <WholeCookie />
               <path
                 d={`M${crack}`}
@@ -203,7 +207,7 @@ export function SplitCookie() {
                 stroke="#FBDDA0"
                 strokeWidth={13}
                 strokeLinejoin="round"
-                clipPath="url(#cookie-edge)"
+                clipPath={`url(#${id}edge)`}
               />
             </g>
           </g>

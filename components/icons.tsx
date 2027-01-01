@@ -1,4 +1,5 @@
 const paths = {
+  alert: "M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.3v.1",
   back: "M15 5l-7 7 7 7",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
   check: "M5 12.5l4.5 4.5L19 7.5",

@@ -1,4 +1,4 @@
-import { expect, screens, test } from "./app";
+import { expect, screens, test, toast } from "./app";
 
 for (const theme of ["light", "dark"] as const) {
   test.describe(`${theme} theme`, () => {
@@ -7,7 +7,10 @@ for (const theme of ["light", "dark"] as const) {
 
     for (const [name, open] of Object.entries(screens)) {
       test(`${name} still looks the same`, async ({ page, browser }) => {
+        // Its words change while it waits, so here the clock stands still.
+        if (name === "membaca") await page.clock.install();
         await open(page, browser);
+        if (name !== "membaca") await expect(toast(page)).toHaveCount(0);
         await expect(page).toHaveScreenshot(`${name}-${theme}.png`, {
           maxDiffPixels: 200,
           // The link is different every time.

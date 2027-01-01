@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/button-styles";
 import { Icon } from "@/components/icons";
+import { ReadingDialog } from "@/components/reading-dialog";
 import { Footer, Header } from "@/components/ui";
 import { ask } from "@/lib/ask";
 import { emptyBill, newId, updateBill, useBill } from "@/lib/bill-store";
+import { bounce } from "@/lib/bounce";
 import { shrinkPhoto } from "@/lib/shrink-photo";
+import { hideToast, showToast } from "@/lib/toast";
 import type { ScanProblem, ScanResult } from "../api/scan/route";
 
 const messages: Record<ScanProblem | "unopened", string> = {
@@ -53,26 +56,43 @@ export default function PhotoPage() {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [problem, setProblem] = useState<keyof typeof messages | null>(null);
   const [reading, setReading] = useState(false);
+  const readButton = useRef<HTMLButtonElement>(null);
+  /** Goes up with every scan, and when one is given up on. A late answer then no longer counts. */
+  const scan = useRef(0);
   useEffect(() => () => URL.revokeObjectURL(photo?.url ?? ""), [photo]);
+
+  function stopReading() {
+    scan.current++;
+    setReading(false);
+  }
+  // Leaving this screen also gives up on the scan.
+  useEffect(() => stopReading, []);
 
   async function pick(file: File) {
     const blob = await shrinkPhoto(file);
     setProblem(blob ? null : "unopened");
     setPhoto(blob && { blob, url: URL.createObjectURL(blob) });
+    if (!blob) return hideToast();
+    showToast("Foto udah masuk! Tinggal tap Baca struk");
+    if (readButton.current) bounce(readButton.current, 0.05);
   }
 
   async function read() {
     if (!photo) return;
     if (bill?.items.length && !window.confirm("Item yang udah ada bakal diganti isi foto ini. Lanjut?")) return;
+    hideToast();
     setProblem(null);
     setReading(true);
+    const mine = ++scan.current;
     const form = new FormData();
     form.set("photo", photo.blob, "struk.jpg");
     const result = await ask<ScanResult>("/api/scan", form, 60).catch(() => ({ problem: "failed" }) as const);
+    if (mine !== scan.current) return;
     setReading(false);
     if ("problem" in result) return setProblem(result.problem);
     const items = result.items.map((item) => ({ ...item, id: newId(), eaters: [] }));
     updateBill(({ people, payerId }) => ({ ...emptyBill, people, payerId, ...result, items }));
+    showToast(`Beres! ${items.length} item kebaca, cek dulu ya`);
     router.push("/cek");
   }
 
@@ -83,11 +103,10 @@ export default function PhotoPage() {
       </Header>
       <main className="flex flex-1 flex-col gap-4 p-5">
         {photo ? (
-          <div className="relative mx-auto overflow-hidden rounded-2xl border-2 border-line">
+          <div className="mx-auto overflow-hidden rounded-2xl border-2 border-line">
             {/* A photo that only exists in this browser, so there is nothing for next/image to optimise. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={photo.url} alt="Foto struk yang dipilih" className="block max-h-[36dvh] w-auto" />
-            {reading && <span aria-hidden="true" className="scan-bar absolute inset-x-0 h-1 bg-sun" />}
           </div>
         ) : (
           <PhotoInput
@@ -103,27 +122,36 @@ export default function PhotoPage() {
           Foto dibaca pakai Google Gemini, dan Google bisa memakainya buat mengembangkan produk mereka. Tutupi dulu
           nomor kartu atau data pribadi. Splitbrr nggak menyimpan fotonya.
         </p>
-        {!reading && (
-          <div className="flex flex-wrap justify-center gap-x-6">
-            {photo && (
-              <PhotoInput camera onPick={pick} className="flex min-h-11 items-center font-bold text-link">
-                Foto ulang
-              </PhotoInput>
-            )}
-            <PhotoInput onPick={pick} className="flex min-h-11 items-center font-bold text-link">
-              Pilih dari galeri
+        <div className="flex flex-wrap justify-center gap-x-6">
+          {photo && (
+            <PhotoInput camera onPick={pick} className="flex min-h-11 items-center font-bold text-link">
+              Foto ulang
             </PhotoInput>
-            <Link href="/cek" className="flex min-h-11 items-center font-bold text-link">
-              Ketik sendiri
-            </Link>
-          </div>
-        )}
+          )}
+          <PhotoInput onPick={pick} className="flex min-h-11 items-center font-bold text-link">
+            Pilih dari galeri
+          </PhotoInput>
+          <Link href="/cek" className="flex min-h-11 items-center font-bold text-link">
+            Ketik sendiri
+          </Link>
+        </div>
       </main>
-      <Footer warn={problem !== null} note={problem ? messages[problem] : reading && "Lagi dibaca, tunggu sebentar"}>
-        <button type="button" onClick={read} disabled={!photo || reading} className={buttonStyles.blue}>
-          {reading ? "Membaca struk..." : "Baca struk"}
+      <Footer
+        warn
+        note={
+          problem && (
+            <p className="pop-in flex items-center gap-2.5 rounded-2xl border-2 border-danger px-3.5 py-3 text-left text-[15px] leading-snug">
+              <Icon name="alert" size={24} className="flex-none" />
+              {messages[problem]}
+            </p>
+          )
+        }
+      >
+        <button ref={readButton} type="button" onClick={read} disabled={!photo} className={buttonStyles.blue}>
+          Baca struk
         </button>
       </Footer>
+      {reading && <ReadingDialog onCancel={stopReading} />}
     </>
   );
 }

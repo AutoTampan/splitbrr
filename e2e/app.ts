@@ -25,6 +25,11 @@ export const footer = (page: Page) => shown(page.locator("footer"));
 export const next = (page: Page) => footer(page).getByRole("link");
 export const rows = (page: Page) => shown(page.locator("main li"));
 
+/** The short message on top of the app. */
+export const toast = (page: Page) => page.locator(".toast");
+/** The pop-up that covers the screen while a receipt is being read. */
+export const reading = (page: Page) => page.getByRole("dialog");
+
 /** Opens the sample dinner and walks to a step. */
 export async function openSample(page: Page, step: "cek" | "teman" | "makan" | "hasil" | "bagikan" = "cek") {
   await page.goto("/");
@@ -96,6 +101,19 @@ export const screens: Record<string, (page: Page, browser: Browser) => Promise<u
     await page.goto("/foto");
     await pickPhoto(page, await receiptPhoto(browser, "good"));
     await expect(page.getByAltText("Foto struk yang dipilih")).toBeVisible();
+  },
+  membaca: async (page, browser) => {
+    await page.goto("/foto");
+    await pickPhoto(page, await receiptPhoto(browser, "slow"));
+    await page.route("**/api/scan", () => {});
+    await page.getByRole("button", { name: "Baca struk" }).click();
+    await expect(reading(page)).toBeVisible();
+  },
+  "gagal-baca": async (page, browser) => {
+    await page.goto("/foto");
+    await pickPhoto(page, await receiptPhoto(browser, "notAReceipt"));
+    await page.getByRole("button", { name: "Baca struk" }).click();
+    await expect(footer(page)).toContainText("Struknya nggak kebaca");
   },
   cek: (page) => openSample(page, "cek"),
   "cek-selisih": async (page) => {

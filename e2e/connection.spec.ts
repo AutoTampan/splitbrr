@@ -7,6 +7,7 @@ import {
   next,
   openSample,
   pickPhoto,
+  reading,
   receiptPhoto,
   rows,
   shareSample,
@@ -57,7 +58,7 @@ test("keeps the bill as it was when the internet drops halfway through a scan", 
   await pickPhoto(page, await receiptPhoto(browser, "slow"));
   page.once("dialog", (dialog) => dialog.accept());
   await read(page).click();
-  await expect(footer(page)).toContainText("Lagi dibaca");
+  await expect(reading(page)).toBeVisible();
   // The phone loses its signal and the app gets closed before the answer is in.
   await context.setOffline(true);
   await page.close();
@@ -106,7 +107,7 @@ for (const [name, open, button, message, wait, after] of [
     let hangs = true;
     await page.route("**/*", (route) => (hangs && route.request().method() === "POST" ? undefined : route.continue()));
     await page.getByRole("button", { name: button }).click();
-    await expect(page.getByText(/^(Membaca struk|Sebentar)\.\.\.$/)).toBeVisible();
+    await expect(page.getByText(/^(Lagi baca struk|Sebentar)\.\.\.$/)).toBeVisible();
     await page.clock.runFor(wait);
     await expect(footer(page)).toContainText(message);
 
