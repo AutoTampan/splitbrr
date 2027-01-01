@@ -122,6 +122,7 @@ flowchart LR
 - Splitbrr doesn't store receipt photos. They are redrawn in the browser first, which drops the location a phone saves in them, and then sent to Google Gemini. On Gemini's free tier Google may use them to improve its products, and the app says so before anything is sent.
 - Anyone with a bill's link can see its names, items and payment details.
 - A bill that hasn't been shared stays in the browser.
+- Visits are counted with Vercel Web Analytics, without cookies. It sees which screen was opened, never which bill: the id in a bill's link is taken out first.
 
 ## Run it yourself
 

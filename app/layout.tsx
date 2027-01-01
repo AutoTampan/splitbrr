@@ -5,6 +5,7 @@ import { PageMotion } from "@/components/page-motion";
 import { StayReady } from "@/components/stay-ready";
 import { Toaster } from "@/components/toaster";
 import { ThemeKeeper } from "@/components/theme-keeper";
+import { Visits } from "@/components/visits";
 import { applyTheme } from "@/lib/theme";
 import "./globals.css";
 
@@ -36,6 +37,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <PageMotion />
         </Suspense>
         <div className="mx-auto flex min-h-dvh max-w-[430px] flex-col overflow-x-clip">{children}</div>
+        {/* Only Vercel serves the script this needs. */}
+        {process.env.VERCEL && <Visits />}
       </body>
     </html>
   );
