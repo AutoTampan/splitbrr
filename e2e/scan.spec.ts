@@ -41,6 +41,7 @@ test("sends a receipt once, however often someone taps", async ({ page, browser 
   page.on("request", (request) => request.url().endsWith("/api/scan") && scans++);
   await page.goto("/foto");
   await pickPhoto(page, await receiptPhoto(browser, "slow"));
+  await expect(read(page)).toBeEnabled();
   const box = (await read(page).boundingBox())!;
   for (let tap = 0; tap < 5; tap++) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   await page.waitForURL("**/cek");
@@ -111,6 +112,20 @@ for (const [answer, message] of [
     await expect(read(page)).toBeEnabled();
   });
 }
+
+test("shows that a photo is on its way in, and keeps the last one picked", async ({ page, browser }) => {
+  await page.goto("/foto");
+  const loading = page.getByText("Masukin foto...");
+  await pickPhoto(page, await receiptPhoto(browser, "notAReceipt"));
+  await expect(loading).toBeVisible();
+  await expect(read(page)).toBeDisabled();
+  await pickPhoto(page, await receiptPhoto(browser, "good"));
+  await expect(toast(page)).toHaveText("Foto udah masuk! Tinggal tap Baca struk");
+  await expect(loading).toHaveCount(0);
+  await read(page).click();
+  await page.waitForURL("**/cek");
+  await expect(rows(page)).toHaveCount(3);
+});
 
 test("refuses a file that isn't a photo", async ({ page }) => {
   await page.goto("/foto");

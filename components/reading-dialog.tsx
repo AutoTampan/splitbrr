@@ -31,7 +31,7 @@ export function ReadingDialog({ onCancel }: { onCancel: () => void }) {
       aria-labelledby="reading-title"
       className="reading m-auto w-[calc(100%-40px)] max-w-[340px] rounded-[28px] bg-ground px-6 pb-7 pt-9 text-center text-ink backdrop:bg-black/60"
     >
-      <div className="mx-auto w-44">
+      <div className="munching mx-auto w-44">
         <SplitCookie />
       </div>
       <div role="status">

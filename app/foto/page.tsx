@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SplitCookie } from "@/components/art";
 import { buttonStyles } from "@/components/button-styles";
 import { Icon } from "@/components/icons";
 import { ReadingDialog } from "@/components/reading-dialog";
@@ -21,6 +22,9 @@ const messages: Record<ScanProblem | "unopened", string> = {
   failed: "Struknya gagal dibaca. Cek internet, lalu coba lagi.",
   unopened: "Fotonya nggak bisa dibuka. Coba foto lain.",
 };
+
+/** Preparing a photo takes a moment on most phones. On a fast one the sign would only flash by. */
+const SHORTEST_SIGN = 600;
 
 type Photo = { blob: Blob; url: string };
 
@@ -55,7 +59,10 @@ export default function PhotoPage() {
   const bill = useBill();
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [problem, setProblem] = useState<keyof typeof messages | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [reading, setReading] = useState(false);
+  /** Goes up with every photo, so a slow one can't replace the one picked after it. */
+  const picks = useRef(0);
   const readButton = useRef<HTMLButtonElement>(null);
   /** Goes up with every scan, and when one is given up on. A late answer then no longer counts. */
   const scan = useRef(0);
@@ -69,10 +76,20 @@ export default function PhotoPage() {
   useEffect(() => stopReading, []);
 
   async function pick(file: File) {
-    const blob = await shrinkPhoto(file);
+    const mine = ++picks.current;
+    hideToast();
+    setProblem(null);
+    setPhoto(null);
+    setPreparing(true);
+    const [blob] = await Promise.all([
+      shrinkPhoto(file).catch(() => null),
+      new Promise((resolve) => setTimeout(resolve, SHORTEST_SIGN)),
+    ]);
+    if (mine !== picks.current) return;
+    setPreparing(false);
     setProblem(blob ? null : "unopened");
     setPhoto(blob && { blob, url: URL.createObjectURL(blob) });
-    if (!blob) return hideToast();
+    if (!blob) return;
     showToast("Foto udah masuk! Tinggal tap Baca struk");
     if (readButton.current) bounce(readButton.current, 0.05);
   }
@@ -102,7 +119,17 @@ export default function PhotoPage() {
         Lurus, terang, sampai totalnya kelihatan
       </Header>
       <main className="flex flex-1 flex-col gap-4 p-5">
-        {photo ? (
+        {preparing ? (
+          <div
+            role="status"
+            className="flex min-h-56 flex-1 flex-col items-center justify-center gap-4 rounded-[28px] border-2 border-dashed border-link bg-card px-5 text-center text-link"
+          >
+            <div className="munching w-28">
+              <SplitCookie />
+            </div>
+            <span className="text-lg font-bold">Masukin foto...</span>
+          </div>
+        ) : photo ? (
           <div className="mx-auto overflow-hidden rounded-2xl border-2 border-line">
             {/* A photo that only exists in this browser, so there is nothing for next/image to optimise. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
