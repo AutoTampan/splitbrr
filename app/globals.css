@@ -75,8 +75,8 @@
 }
 
 html {
-  /* Keeps a focused field clear of the sticky footer. */
-  scroll-padding-bottom: 150px;
+  /* Keeps a focused field clear of the sticky footer, which is tallest on the friends page. */
+  scroll-padding-bottom: 190px;
 }
 
 body {
