@@ -305,3 +305,26 @@ test.describe("on a very small phone", () => {
     }
   });
 });
+
+test("keeps who paid on screen, however many friends there are", async ({ page }) => {
+  await openSample(page, "teman");
+  for (const name of ["Tika", "Yoga", "Dewi", "Putri", "Eka"]) {
+    await field(page, "Nama teman").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await expect(rows(page)).toHaveCount(9);
+  const payer = field(page, "Yang bayar ke kasir");
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(payer).toBeInViewport({ ratio: 1 });
+  await payer.selectOption("Dewi");
+  await expect(rows(page).filter({ hasText: "Yang bayar" })).toHaveText(/Dewi/);
+
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(payer).toBeInViewport({ ratio: 1 });
+  const last = (await rows(page).last().boundingBox())!;
+  const bar = (await footer(page).boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+
+  await page.getByRole("button", { name: "Hapus Dewi" }).click();
+  await expect(rows(page).filter({ hasText: "Yang bayar" })).toHaveText(/Raka/);
+});

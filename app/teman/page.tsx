@@ -89,7 +89,14 @@ export default function FriendsPage() {
               onAnimationEnd={() => setJustAdded("")}
               className={`${person.id === justAdded ? "pop-in" : ""} relative flex flex-col items-center rounded-[20px] border-2 px-2 pb-3.5 pt-4 ${person.id === bill.payerId ? "border-link" : "border-line"}`}
             >
-              <SnackAvatar snack={person.snack} size={84} />
+              <div className="relative">
+                <SnackAvatar snack={person.snack} size={84} />
+                {person.id === bill.payerId && (
+                  <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-ground bg-sun px-2.5 py-0.5 text-[13px] font-bold leading-[17px] text-night">
+                    Yang bayar
+                  </span>
+                )}
+              </div>
               <p className="mt-2.5 max-w-full break-words text-center text-lg font-bold leading-tight">{person.name}</p>
               <p className="mt-1 text-sm text-muted">{snackNames[person.snack % snackNames.length]}</p>
               <button
@@ -103,28 +110,31 @@ export default function FriendsPage() {
             </li>
           ))}
         </ul>
-        {payer && (
-          <div className="flex items-center gap-3 rounded-2xl bg-card px-3.5 py-3">
-            <SnackAvatar snack={payer.snack} size={44} />
-            <label htmlFor="payer" className="flex-1">
-              Yang bayar ke kasir
-            </label>
-            <select
-              id="payer"
-              value={payer.id}
-              onChange={(event) => updateBill((b) => ({ ...b, payerId: event.target.value }))}
-              className="h-11 min-w-0 max-w-[45%] rounded-xl border-2 border-muted bg-ground px-2 font-bold"
-            >
-              {people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
       </main>
       <Footer note={people.length < 2 && "Tambah minimal dua orang, termasuk kamu"}>
+        {payer && (
+          <div className="mb-2.5 flex items-center gap-3 rounded-2xl bg-card py-1.5 pl-2.5 pr-1.5">
+            <SnackAvatar snack={payer.snack} size={44} />
+            <label htmlFor="payer" className="min-w-0 flex-1 text-[15px] font-semibold leading-tight">
+              Yang bayar ke kasir
+            </label>
+            <div className="relative max-w-[48%] flex-none">
+              <select
+                id="payer"
+                value={payer.id}
+                onChange={(event) => updateBill((b) => ({ ...b, payerId: event.target.value }))}
+                className="h-11 w-full fits:w-auto fits:max-w-full fits:[field-sizing:content] appearance-none text-ellipsis rounded-xl border-2 border-muted bg-ground pl-3.5 pr-9 font-bold"
+              >
+                {people.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+              <Icon name="down" size={18} className="pointer-events-none absolute right-3 top-[13px]" />
+            </div>
+          </div>
+        )}
         <NextStep href="/makan" ready={people.length >= 2}>
           Lanjut, siapa makan apa?
         </NextStep>
