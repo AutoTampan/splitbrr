@@ -184,3 +184,7 @@ The crowd test on the database only runs when `TEST_DATABASE_URL` points at a Po
 - Keep track of who has paid back
 
 The design started as clickable [mockups](mockups), which open in any browser. The [logo](logo) is there as SVG.
+
+## Copyright
+
+© 2027 Dika. You're welcome to read the code, but please don't copy or republish it.
