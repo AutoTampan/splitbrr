@@ -2,8 +2,8 @@ import { type Browser, type Locator, type Page, expect, test as base } from "@pl
 import { type AnswerName, answers } from "./stand-ins/answers";
 
 /**
- * Safari's engine logs this when someone leaves a page while Next.js is still preloading the next one.
- * It can't be a real access problem, because the address is the app's own.
+ * Safari's engine reports this when a page is left or reloaded while Next.js is still preloading other screens.
+ * It can't be a real access problem, because the address is the app's own. Playwright turns "http://" into "http: /".
  */
 const leftWhilePreloading =
   /^Fetch API cannot load http:\s?\/+localhost:3111\/\S*[?&]_rsc=\S+ due to access control checks\.$/;
@@ -14,10 +14,9 @@ export const test = base.extend<{ expectErrors: boolean; watchErrors: void }>({
   watchErrors: [
     async ({ context, expectErrors }, run) => {
       const errors: string[] = [];
-      context.on("console", (message) => {
-        if (message.type() === "error" && !leftWhilePreloading.test(message.text())) errors.push(message.text());
-      });
-      context.on("weberror", (error) => errors.push(String(error.error())));
+      const add = (error: string) => !leftWhilePreloading.test(error) && errors.push(error);
+      context.on("console", (message) => message.type() === "error" && add(message.text()));
+      context.on("weberror", (error) => add(String(error.error())));
       await run();
       if (!expectErrors) expect(errors, "errors in the browser console").toEqual([]);
     },
