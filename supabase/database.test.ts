@@ -39,14 +39,14 @@ describe("what a stranger can reach", () => {
     await expect(db.query("update private.shared_bills set data = '{}'")).rejects.toThrow("permission denied");
   });
 
-  it("offers three functions through the API, and nothing else", async () => {
+  it("offers three functions, one in two versions, through the API, and nothing else", async () => {
     const { rows } = await db.query<{ name: string }>(`
       select proname as name from pg_proc
       where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute')
       union all
       select relname from pg_class where relnamespace = 'public'::regnamespace
       order by name`);
-    expect(rows.map((row) => row.name)).toEqual(["get_bill", "save_bill", "take_scan"]);
+    expect(rows.map((row) => row.name)).toEqual(["get_bill", "save_bill", "save_bill", "take_scan"]);
   });
 
   it.each<[FunctionName, Record<string, unknown>]>([

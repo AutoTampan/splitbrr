@@ -9,10 +9,6 @@ create table private.link_counts (
 alter table private.link_counts enable row level security;
 revoke all on private.link_counts from public, anon, authenticated;
 
--- Dropped instead of replaced: another parameter would leave the old version behind, without the limit.
-drop function public.save_bill(jsonb, text, text);
-drop function private.write_bill(jsonb, text, text);
-
 -- Without an id this creates a bill and returns its id and the secret needed to change it.
 -- With an id and its secret it replaces the bill. Returns null when the two don't match.
 -- The server sends a hash of the network, never an IP address.
@@ -69,9 +65,14 @@ begin
 end;
 $$;
 
-create function public.save_bill(
-  p_data jsonb, p_id text default null, p_secret text default null, p_network text default null
-) returns jsonb
+-- The versions without a network stay, so nothing breaks while the app is being updated.
+-- They now go through the same limits, and everyone who uses them counts as one network.
+create or replace function private.write_bill(p_data jsonb, p_id text, p_secret text) returns jsonb
+language sql volatile security definer set search_path = ''
+as $$ select private.write_bill(p_data, p_id, p_secret, 'unknown'); $$;
+
+-- No defaults: a call without a network has to mean the other version.
+create function public.save_bill(p_data jsonb, p_id text, p_secret text, p_network text) returns jsonb
 language sql volatile security invoker set search_path = ''
 as $$ select private.write_bill(p_data, p_id, p_secret, p_network); $$;
 
