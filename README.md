@@ -115,7 +115,7 @@ flowchart LR
 
 **One API key, many users.** Scans are [counted in Postgres](supabase/migrations/20261227123952_scan_limits.sql) per browser, per network and for the whole app, so one person can't use up the day's quota. Only hashes are stored, never an IP address.
 
-**Scripts stay out, groups don't notice.** Before a scan or a new link costs anything, [Vercel BotID](lib/visitor.ts) checks that a real browser is asking, without a puzzle. New links are [counted per network](supabase/migrations/20270102101500_link_limits.sql) as well: 60 an hour is plenty for a full restaurant on one Wi-Fi, and too few for one script to use up the app's 300. Changing a bill that is already shared never counts.
+**Scripts stay out, groups don't notice.** Before a scan or a new link costs anything, [Vercel BotID](lib/visitor.ts) checks that a real browser is asking, without a puzzle. New links are [counted per network](supabase/migrations/20270102120835_link_limits.sql) as well: 60 an hour is plenty for a full restaurant on one Wi-Fi, and too few for one script to use up the app's 300. Changing a bill that is already shared never counts.
 
 **Movement that follows the back gesture.** React's view transitions skip the browser's back button, which is how most people go back on Android. [`components/page-motion.tsx`](components/page-motion.tsx) works out the direction from the order of the steps instead, so every way of moving between screens slides the right way.
 
