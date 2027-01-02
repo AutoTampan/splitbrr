@@ -23,7 +23,12 @@ function jpegWidth(jpeg: Buffer) {
 async function database(name: FunctionName, args: Record<string, unknown>): Promise<Reply> {
   // A bill paid to this bank can't be saved, which lets a test see what happens when saving fails.
   if (JSON.stringify(args).includes("Bank Mogok") || unreachable.has(String(args.p_id))) return { status: 503 };
-  return { body: await callAs(db, "anon", name, args) };
+  try {
+    return { body: await callAs(db, "anon", name, args) };
+  } catch (error) {
+    // Supabase passes on the code Postgres gave, which is how the app knows a limit was reached.
+    return { status: 500, body: { code: (error as { code?: string }).code } };
+  }
 }
 
 type GeminiRequest = { store: boolean; input: { type: string; data?: string }[] };

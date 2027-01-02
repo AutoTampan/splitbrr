@@ -7,8 +7,13 @@ const dinner = { bill: "dinner" };
 
 let db: PGlite;
 const call = (name: FunctionName, args: Record<string, unknown>) => callAs(db, "anon", name, args);
-const save = (data: unknown, key?: Partial<Key>) =>
-  call("save_bill", { p_data: data, p_id: key?.id ?? null, p_secret: key?.secret ?? null }) as Promise<Key | null>;
+const save = (data: unknown, key?: Partial<Key>, network = "home") =>
+  call("save_bill", {
+    p_data: data,
+    p_id: key?.id ?? null,
+    p_secret: key?.secret ?? null,
+    p_network: network,
+  }) as Promise<Key | null>;
 const read = (id: string) => call("get_bill", { p_id: id });
 const scan = (browser: string, network = "home") => call("take_scan", { p_browser: browser, p_network: network });
 const runJob = async (name: string) => {
@@ -21,13 +26,13 @@ const count = async (table: string) =>
 beforeAll(async () => {
   db = await createDatabase();
 });
-beforeEach(() => db.exec("reset role; truncate private.shared_bills, private.scan_counts"));
+beforeEach(() => db.exec("reset role; truncate private.shared_bills, private.scan_counts, private.link_counts"));
 
 describe("what a stranger can reach", () => {
   it.each(["anon", "authenticated"])("%s can't touch the tables", async (role) => {
     await save(dinner);
     await db.exec(`set role ${role}`);
-    for (const table of ["shared_bills", "scan_counts"]) {
+    for (const table of ["shared_bills", "scan_counts", "link_counts"]) {
       await expect(db.query(`select * from private.${table}`)).rejects.toThrow("permission denied");
       await expect(db.query(`delete from private.${table}`)).rejects.toThrow("permission denied");
     }
@@ -107,6 +112,49 @@ describe("shared bills", () => {
       select 'bill-' || n, '', '{}' from generate_series(1, 299) n`);
     expect(await save(dinner)).not.toBeNull();
     await expect(save(dinner)).rejects.toThrow("too many bills");
+  });
+});
+
+describe("limits on new links", () => {
+  const used = (network: string, links: number, hoursAgo = 0) =>
+    db.query("insert into private.link_counts values (date_trunc('hour', now()) - $3 * interval '1 hour', $1, $2)", [
+      network,
+      links,
+      hoursAgo,
+    ]);
+
+  it("gives one network 60 an hour, and leaves the others alone", async () => {
+    await used("cafe", 59);
+    const last = await save(dinner, undefined, "cafe");
+    expect(last).not.toBeNull();
+    await expect(save(dinner, undefined, "cafe")).rejects.toMatchObject({ code: "53400" });
+    expect(await save(dinner, undefined, "elsewhere")).not.toBeNull();
+    // Changing a bill that is already shared keeps working.
+    expect(await save({ bill: "fixed" }, last!, "cafe")).toEqual(last);
+  });
+
+  it("starts again the next hour", async () => {
+    await used("cafe", 60, 1);
+    expect(await save(dinner, undefined, "cafe")).not.toBeNull();
+  });
+
+  it("gives one network 200 a day", async () => {
+    for (let hour = 1; hour <= 4; hour++) await used("cafe", 50, hour);
+    await expect(save(dinner, undefined, "cafe")).rejects.toThrow("too many bills from this network");
+    await db.exec("update private.link_counts set hour = hour - interval '20 hours'");
+    expect(await save(dinner, undefined, "cafe")).not.toBeNull();
+  });
+
+  it("counts callers that don't say where they are as one network", async () => {
+    await used("unknown", 60);
+    await expect(call("save_bill", { p_data: dinner })).rejects.toThrow("too many bills from this network");
+  });
+
+  it("forgets the networks after a day", async () => {
+    await used("cafe", 5, 26);
+    await used("home", 5, 23);
+    await runJob("delete-old-link-counts");
+    expect(await count("link_counts")).toBe(1);
   });
 });
 

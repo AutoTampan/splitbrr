@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type Browser, type Locator, type Page, expect, test as base } from "@playwright/test";
 import { type AnswerName, answers } from "./stand-ins/answers";
 
@@ -10,6 +11,8 @@ const leftWhilePreloading =
 
 /** Fails a test when the page logs an error, unless the test expects some. */
 export const test = base.extend<{ expectErrors: boolean; watchErrors: void }>({
+  // Every test is on a network of its own, or together they would reach the limits for one.
+  extraHTTPHeaders: async ({}, run) => run({ "x-real-ip": randomUUID() }),
   expectErrors: [false, { option: true }],
   watchErrors: [
     async ({ context, expectErrors }, run) => {

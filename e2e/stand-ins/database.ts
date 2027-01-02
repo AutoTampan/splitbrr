@@ -40,7 +40,7 @@ export async function createDatabase() {
 
 const parameters = {
   get_bill: { p_id: "text" },
-  save_bill: { p_data: "jsonb", p_id: "text", p_secret: "text" },
+  save_bill: { p_data: "jsonb", p_id: "text", p_secret: "text", p_network: "text" },
   take_scan: { p_browser: "text", p_network: "text" },
 };
 export type FunctionName = keyof typeof parameters;

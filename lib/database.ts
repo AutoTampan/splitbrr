@@ -1,5 +1,15 @@
 import "server-only";
 
+/** `code` is the one Postgres gave, such as 53400 for a limit that was reached. */
+export class DatabaseError extends Error {
+  constructor(
+    message: string,
+    readonly code: unknown,
+  ) {
+    super(message);
+  }
+}
+
 /** Calls one of the database functions in supabase/migrations. */
 export async function callDatabase(
   name: "get_bill" | "save_bill" | "take_scan",
@@ -15,6 +25,15 @@ export async function callDatabase(
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`${name} failed with ${response.status}: ${await response.text()}`);
+  if (!response.ok) {
+    const answer = await response.text();
+    let code: unknown;
+    try {
+      code = JSON.parse(answer)?.code;
+    } catch {
+      // Not from Postgres, such as a page from a server in between.
+    }
+    throw new DatabaseError(`${name} failed with ${response.status}: ${answer}`, code);
+  }
   return response.json();
 }

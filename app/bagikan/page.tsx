@@ -11,7 +11,13 @@ import { type Draft, updateBill, useBill } from "@/lib/bill-store";
 import { rupiah } from "@/lib/format";
 import { type Payment, emptyPayment, isPayable, parseSharedBill } from "@/lib/shared-bill";
 import { billTotals } from "@/lib/split";
-import type { ShareResult } from "../api/bill/route";
+import type { ShareProblem, ShareResult } from "../api/bill/route";
+
+const messages: Record<ShareProblem | "failed", string> = {
+  limit: "Lagi banyak banget yang bikin link. Coba lagi sekitar sejam lagi, bill-nya tetap kesimpan di sini.",
+  robot: "Kamu kebaca sebagai robot. Muat ulang halamannya, lalu coba lagi.",
+  failed: "Link-nya gagal dibuat. Cek internet, lalu coba lagi.",
+};
 
 const REMEMBERED = "splitbrr-payment-v1";
 
@@ -92,9 +98,11 @@ function ShareForm({ draft }: { draft: Draft }) {
     if (!shared || !current) return;
     setSaving(true);
     const key = link && { id: link.id, secret: link.secret };
-    const result = await ask<ShareResult>("/api/bill", JSON.stringify({ shared, link: key }), 30).catch(() => null);
+    const result = await ask<ShareResult>("/api/bill", JSON.stringify({ shared, link: key }), 30).catch(
+      () => ({ problem: "failed" }) as const,
+    );
     setSaving(false);
-    if (!result) return setError("Link-nya gagal dibuat. Cek internet, lalu coba lagi.");
+    if ("problem" in result) return setError(messages[result.problem]);
     setError("");
     updateBill((b) => ({ ...b, link: { id: result.id, secret: result.secret, sent: current } }));
     try {

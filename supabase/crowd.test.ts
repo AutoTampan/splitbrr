@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Client, Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setup } from "../e2e/stand-ins/database";
@@ -16,8 +17,8 @@ describe.skipIf(!server)("many people at once", () => {
 
   const ask = async (sql: string, values: unknown[]) =>
     (await everyone.query({ text: sql, values, rowMode: "array" })).rows[0][0];
-  const save = (data: unknown, id: string | null = null, secret: string | null = null) =>
-    ask("select public.save_bill($1, $2, $3)", [JSON.stringify(data), id, secret]) as Promise<{
+  const save = (data: unknown, id: string | null = null, secret: string | null = null, network: string = randomUUID()) =>
+    ask("select public.save_bill($1, $2, $3, $4)", [JSON.stringify(data), id, secret, network]) as Promise<{
       id: string;
       secret: string;
     } | null>;
@@ -38,7 +39,7 @@ describe.skipIf(!server)("many people at once", () => {
     for (const sql of setup) await owner.query(sql);
     everyone = new Pool({ connectionString: url.href, max: CONNECTIONS, options: "-c role=anon" });
   });
-  beforeEach(() => owner.query("truncate private.shared_bills, private.scan_counts"));
+  beforeEach(() => owner.query("truncate private.shared_bills, private.scan_counts, private.link_counts"));
   afterAll(async () => {
     await everyone.end();
     await owner.end();
@@ -76,12 +77,14 @@ describe.skipIf(!server)("many people at once", () => {
     }
   });
 
-  it("stops at about 300 new bills an hour, also when they come all at once", async () => {
+  it("stops at 300 new bills an hour, also when they come all at once", async () => {
     const results = await Promise.allSettled(Array.from({ length: 400 }, (_, i) => save({ bill: i })));
     const saved = results.filter((result) => result.status === "fulfilled").length;
-    // Bills aren't counted one at a time, so each connection can slip one past the limit. It only
-    // has to keep a script from filling the database.
-    expect(saved).toBeGreaterThanOrEqual(300);
-    expect(saved).toBeLessThanOrEqual(300 + CONNECTIONS);
+    expect(saved).toBe(300);
+  });
+
+  it("gives one network exactly 60 new bills an hour, also all at once", async () => {
+    const results = await Promise.allSettled(Array.from({ length: 150 }, (_, i) => save(i, null, null, "script")));
+    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(60);
   });
 });

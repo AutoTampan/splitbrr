@@ -7,6 +7,8 @@ import {
   fillPayment,
   footer,
   openSample,
+  pickPhoto,
+  receiptPhoto,
   shareSample,
   sharedLink,
   test,
@@ -186,4 +188,40 @@ test.describe("when something goes wrong", () => {
       await expect(page.getByRole("heading", { name: "Bill-nya nggak ketemu" })).toBeVisible();
     });
   }
+});
+
+test("explains when a network has made too many links, and keeps the bill", async ({ page, request, baseURL }) => {
+  await openSample(page, "bagikan");
+  await fillPayment(page);
+  const sent = page.waitForRequest("**/api/bill");
+  await page.getByRole("button", { name: "Buat link" }).click();
+  const data = (await sent).postDataJSON();
+  await sharedLink(page);
+
+  const create = () => request.post(`${baseURL}/api/bill`, { headers: { origin: baseURL! }, data });
+  const answers = await Promise.all(Array.from({ length: 60 }, async () => (await create()).json()));
+  expect(answers.filter((answer) => answer.problem === "limit")).toHaveLength(1);
+
+  await page.evaluate(() => {
+    const bill = JSON.parse(localStorage.getItem("splitbrr-bill-v1")!);
+    delete bill.link;
+    localStorage.setItem("splitbrr-bill-v1", JSON.stringify(bill));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Buat link" }).click();
+  await expect(footer(page)).toContainText("Lagi banyak banget yang bikin link");
+  await expect(field(page, "Nomor rekening")).toHaveValue("555 012 3456");
+});
+
+test("says what to do when someone is taken for a robot", async ({ page, browser }) => {
+  await page.route(/\/api\/(bill|scan)$/, (route) => route.fulfill({ json: { problem: "robot" } }));
+  await page.goto("/foto");
+  await pickPhoto(page, await receiptPhoto(browser, "good"));
+  await page.getByRole("button", { name: "Baca struk" }).click();
+  await expect(footer(page)).toContainText("Kamu kebaca sebagai robot");
+
+  await openSample(page, "bagikan");
+  await fillPayment(page);
+  await page.getByRole("button", { name: "Buat link" }).click();
+  await expect(footer(page)).toContainText("Kamu kebaca sebagai robot");
 });

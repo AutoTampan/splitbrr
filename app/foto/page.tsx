@@ -19,6 +19,7 @@ const messages: Record<ScanProblem | "unopened", string> = {
   limit: "Jatah foto hari ini udah habis. Besok bisa lagi, sekarang ketik sendiri dulu.",
   busy: "Lagi rame banget. Coba lagi sebentar, atau ketik sendiri.",
   unreadable: "Struknya nggak kebaca. Foto ulang yang terang dan lurus, ya.",
+  robot: "Kamu kebaca sebagai robot. Muat ulang halamannya lalu coba lagi, atau ketik sendiri.",
   failed: "Struknya gagal dibaca. Cek internet, lalu coba lagi.",
   unopened: "Fotonya nggak bisa dibuka. Coba foto lain.",
 };
