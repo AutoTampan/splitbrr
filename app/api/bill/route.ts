@@ -9,7 +9,7 @@ export type ShareResult = Key | { problem: ShareProblem };
 /** Creates a link, or updates it when the browser still holds its secret. */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
-  if (await isScript()) return Response.json({ problem: "robot" } satisfies ShareResult);
+  if (await isScript(request)) return Response.json({ problem: "robot" } satisfies ShareResult);
   const input = await request.json().catch(() => null);
   const shared = parseSharedBill(input?.shared);
   if (!shared) return new Response(null, { status: 400 });

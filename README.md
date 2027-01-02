@@ -164,7 +164,7 @@ Most browser tests run twice: on Chrome's engine, and on Safari's at iPhone size
 
 Two more sets run against the live app:
 
-- **[Every day](live/check.spec.ts)**, GitHub splits and shares a bill on [splitbrr.vercel.app](https://splitbrr.vercel.app) and scans one receipt. If that fails it opens an issue, and closes it when the app works again.
+- **[Every day](live/check.spec.ts)**, GitHub splits and shares a bill on [splitbrr.vercel.app](https://splitbrr.vercel.app), scans one receipt, and checks that a script is turned away. The bot check lets it through on a [pass signed by GitHub](lib/own-check.ts). If that fails it opens an issue, and closes it when the app works again.
 - **[By hand](live/scans.spec.ts)**, after changing the AI model or the prompt: 20 [made-up receipts](live/receipts.ts) that are faded, crumpled, handwritten or 32 lines long, 3 with text that tries to trick the AI, and 5 photos that aren't receipts. The last run, on 28 December 2026, got every item, price and total right.
 
 ```bash
@@ -172,14 +172,12 @@ npm test                          # math, input and database
 npx playwright install chromium webkit   # once
 npm run test:browser              # everything else
 npm run test:tests                # do the tests notice mistakes?
-npm run test:live                 # the daily check, on the live app
-npm run test:scans                # the made-up receipts, uses 28 of the 200 scans a day
 npm run test:screenshots          # after changing the design on purpose
 npm run lint
 npm run typecheck
 ```
 
-The crowd test on the database only runs when `TEST_DATABASE_URL` points at a Postgres where it may create a database, which it removes again. Use a throwaway one, not the live one.
+The two live sets run from the _Live app_ workflow on GitHub, because the app turns automated browsers away everywhere else. The crowd test on the database only runs when `TEST_DATABASE_URL` points at a Postgres where it may create a database, which it removes again. Use a throwaway one, not the live one.
 
 ## What's next
 

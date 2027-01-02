@@ -1,13 +1,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { ScanResult } from "../app/api/scan/route";
+import { expect, test } from "./app";
 import { otherPhotos, photograph, photographOther } from "./draw";
 import { type Receipt, hardReceipts, totalOf, trickReceipts } from "./receipts";
 
 /*
  * Reads made-up receipts with the real AI, the way a phone would. Run this by hand, after changing the
  * model or the prompt: it uses 28 of the 200 scans that everyone shares each day.
- * ONLY=menu,sideways repeats just those.
+ * ONLY=menu,sideways repeats just those. Run it on GitHub (Actions > Live app > Run workflow), because the live
+ * app turns automated browsers away. From your own computer it only works on a copy with LIVE_URL.
  */
 const results = "live/results";
 mkdirSync(results, { recursive: true });

@@ -39,6 +39,6 @@ async function scan(request: Request): Promise<ScanResult> {
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new Response(null, { status: 403 });
-  if (await isScript()) return Response.json({ problem: "robot" } satisfies ScanResult);
+  if (await isScript(request)) return Response.json({ problem: "robot" } satisfies ScanResult);
   return Response.json(await scan(request));
 }

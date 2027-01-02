@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./app";
 import { photograph } from "./draw";
 import { type Receipt, totalOf } from "./receipts";
 
@@ -33,6 +33,13 @@ test("someone can split a bill and share it", async ({ page, browser, baseURL })
   await friend.getByRole("button", { name: "Bimo" }).click();
   await expect(friend.getByText("Rp96.153")).toBeVisible();
   await friend.context().close();
+});
+
+test("a script is turned away", async ({ request, baseURL }) => {
+  for (const path of ["/api/bill", "/api/scan"]) {
+    const answer = await request.post(baseURL + path, { headers: { origin: baseURL! }, data: {} });
+    expect(await answer.json()).toEqual({ problem: "robot" });
+  }
 });
 
 test("the AI can read a receipt", async ({ page, browser }) => {

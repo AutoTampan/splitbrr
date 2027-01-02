@@ -4,10 +4,19 @@ on:
   schedule:
     - cron: "17 23 * * *" # 06:17 in Jakarta
   workflow_dispatch:
+    inputs:
+      tests:
+        description: scans reads the made-up receipts, and uses 28 of the 200 scans a day
+        type: choice
+        options: [check, scans]
+      only:
+        description: Names of receipts to repeat, for scans
 
 permissions:
   contents: read
   issues: write
+  # For the pass that gets these tests through the bot check, see lib/own-check.ts.
+  id-token: write
 
 concurrency:
   group: live
@@ -16,7 +25,7 @@ jobs:
   check:
     name: Daily check
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,11 +34,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
+      - if: inputs.tests == 'scans'
+        run: npm run test:scans
+        env:
+          ONLY: ${{ inputs.only }}
       # Three tries, so a short hiccup doesn't wake anyone up.
       - id: check
+        if: inputs.tests != 'scans'
         run: npm run test:live -- --retries 2
       - name: Open an issue, or close it once the app works again
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.tests != 'scans' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

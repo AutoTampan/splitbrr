@@ -1,12 +1,14 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { checkBotId } from "botid/server";
+import { isOwnCheck } from "./own-check";
 
 /** Whether Vercel BotID says a request comes from a script instead of a browser. */
-export async function isScript() {
+export async function isScript(request: Request) {
   if (!process.env.VERCEL) return false;
   try {
-    return (await checkBotId({ advancedOptions: { checkLevel: "basic" } })).isBot;
+    const { isBot } = await checkBotId({ advancedOptions: { checkLevel: "basic" } });
+    return isBot && !(await isOwnCheck(request));
   } catch (error) {
     // People shouldn't be locked out when the check itself is down. The limits in the database still hold.
     console.error(error);
